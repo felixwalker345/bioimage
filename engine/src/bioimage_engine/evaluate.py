@@ -68,20 +68,45 @@ def score_detection(seeds: np.ndarray, truth: np.ndarray) -> DetectionScore:
 # --------------------------------------------------------------------- segmentation
 
 
+def overlap_matrix(pred: np.ndarray, truth: np.ndarray) -> np.ndarray:
+    """Pixel overlap counts: row i = truth label i (0 = background), column j = pred j."""
+    t_max, p_max = int(truth.max()), int(pred.max())
+    pairs = truth.ravel().astype(np.int64) * (p_max + 1) + pred.ravel()
+    return np.bincount(pairs, minlength=(t_max + 1) * (p_max + 1)).reshape(t_max + 1, p_max + 1)
+
+
 def iou_matrix(pred: np.ndarray, truth: np.ndarray) -> np.ndarray:
     """IoU between every truth object (rows, 1..T) and predicted object (cols, 1..P).
 
     Computed from the pixel-overlap contingency table, so it is exact and fast.
     """
-    t_max, p_max = int(truth.max()), int(pred.max())
-    pairs = truth.ravel().astype(np.int64) * (p_max + 1) + pred.ravel()
-    overlap = np.bincount(pairs, minlength=(t_max + 1) * (p_max + 1)).reshape(t_max + 1, p_max + 1)
+    overlap = overlap_matrix(pred, truth)
     area_t = overlap.sum(axis=1, keepdims=True)
     area_p = overlap.sum(axis=0, keepdims=True)
     union = area_t + area_p - overlap
     with np.errstate(invalid="ignore", divide="ignore"):
         iou = np.where(union > 0, overlap / union, 0.0)
     return iou[1:, 1:]
+
+
+def split_merge_counts(pred: np.ndarray, truth: np.ndarray) -> tuple[int, int]:
+    """(splits, merges) defined by containment, not IoU.
+
+    * merge: a prediction that contains at least half of each of >= 2 true nuclei;
+    * split: a true nucleus that contains at least half of each of >= 2 predictions.
+
+    Containment catches large clumps: a prediction covering ten small nuclei has a low
+    IoU with every one of them, so an IoU-based rule would miss it.
+    """
+    ov = overlap_matrix(pred, truth)[1:, 1:].astype(float)
+    area_t = np.bincount(truth.ravel(), minlength=ov.shape[0] + 1)[1:, None]
+    area_p = np.bincount(pred.ravel(), minlength=ov.shape[1] + 1)[None, 1:]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        frac_of_true = np.where(area_t > 0, ov / area_t, 0.0)
+        frac_of_pred = np.where(area_p > 0, ov / area_p, 0.0)
+    merges = int(((frac_of_true >= 0.5).sum(axis=0) >= 2).sum())
+    splits = int(((frac_of_pred >= 0.5).sum(axis=1) >= 2).sum())
+    return splits, merges
 
 
 @dataclass
@@ -99,8 +124,8 @@ class SegmentationScore:
     fp: int
     fn: int
     mean_matched_iou: float
-    splits: int  # true objects overlapped (IoU >= 0.1) by 2+ predictions
-    merges: int  # predictions overlapping (IoU >= 0.1) 2+ true objects
+    splits: int  # true nuclei containing >= half of each of 2+ predictions
+    merges: int  # predictions containing >= half of each of 2+ true nuclei
 
     @property
     def precision(self) -> float:
@@ -136,7 +161,7 @@ def score_segmentation(pred: np.ndarray, truth: np.ndarray,
     matched = iou > iou_threshold
     tp = int(matched.sum())
     n_true, n_pred = iou.shape
-    overl = iou >= 0.1
+    splits, merges = split_merge_counts(pred, truth)
     return SegmentationScore(
         iou_threshold=iou_threshold,
         n_true=n_true,
@@ -145,8 +170,8 @@ def score_segmentation(pred: np.ndarray, truth: np.ndarray,
         fp=n_pred - tp,
         fn=n_true - tp,
         mean_matched_iou=float(iou[matched].mean()) if tp else 0.0,
-        splits=int((overl.sum(axis=1) >= 2).sum()),
-        merges=int((overl.sum(axis=0) >= 2).sum()),
+        splits=splits,
+        merges=merges,
     )
 
 

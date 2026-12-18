@@ -135,3 +135,18 @@ def test_dsb_ap_definition():
     sc = score_segmentation(pred, truth)
     assert (sc.tp, sc.fp, sc.fn) == (1, 1, 2)
     assert sc.dsb_ap == pytest.approx(1 / 4)
+
+
+def test_clump_of_many_small_nuclei_counts_as_merge():
+    # One big prediction over nine small nuclei: IoU with each is ~0.1 or less, yet it
+    # is clearly a merge. The containment rule must catch it.
+    truth = np.zeros((40, 40), np.int32)
+    k = 1
+    for r in (2, 14, 26):
+        for c in (2, 14, 26):
+            truth[r:r + 8, c:c + 8] = k
+            k += 1
+    pred = np.zeros_like(truth)
+    pred[0:36, 0:36] = 1
+    sc = score_segmentation(pred, truth)
+    assert sc.merges == 1 and sc.tp == 0

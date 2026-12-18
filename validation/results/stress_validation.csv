@@ -1,0 +1,14 @@
+condition,correction,precision,recall,f1,ap,mean_iou,splits,merges
+original,params as given,0.9339,0.8318,0.8799,0.6134,0.8946,91,191
+gaussian noise sd=10,params as given,0.9162,0.8324,0.8723,0.6077,0.8963,88,188
+gaussian noise sd=25,params as given,0.8851,0.8309,0.8571,0.5884,0.8952,90,192
+gaussian noise sd=50,params as given,0.851,0.8309,0.8408,0.5671,0.893,93,195
+signal x0.5 + noise sd=10,params as given,0.8974,0.8319,0.8634,0.5957,0.8953,93,190
+signal x0.25 + noise sd=10,params as given,0.8613,0.8312,0.846,0.5745,0.8943,100,190
+blur sigma=1.5,params as given,0.9395,0.8192,0.8752,0.5787,0.8776,61,225
+blur sigma=3.0,params as given,0.9254,0.7807,0.8469,0.5075,0.8515,43,304
+illumination ramp 2.0x median,params as given,0.9054,0.7956,0.847,0.4991,0.8491,93,213
+illumination ramp 5.0x median,params as given,0.7463,0.4286,0.5445,0.2373,0.8143,73,405
+original,background=opening,0.9078,0.8362,0.8705,0.6047,0.8957,88,189
+illumination ramp 2.0x median,background=opening,0.8589,0.8362,0.8474,0.577,0.8948,95,184
+illumination ramp 5.0x median,background=opening,0.9366,0.8373,0.8842,0.6155,0.893,100,174

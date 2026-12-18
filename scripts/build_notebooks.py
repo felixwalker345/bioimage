@@ -393,6 +393,130 @@ else:
 * Clark PJ, Evans FC (1954) Distance to nearest neighbor as a measure of spatial relationships in populations. *Ecology* 35:445–453."""),
 ]
 
+NB04 = [
+    md("""# 04 · Validation: is the segmentation actually right?
+
+**Goal:** measure how well BioImage's classical method segments *real* nuclei, using expert annotations, and learn to read segmentation metrics critically.
+
+**Data:** **real** images from BBBC039 (U2OS cells, Hoechst stain, Broad Bioimage Benchmark Collection, CC0) with expert outlines of every nucleus. Download them first with `uv run python scripts/download_bbbc039.py`.
+
+Concepts: ground truth · object matching by IoU · precision, recall, F1 · average precision over IoU thresholds · train/validation/test splits · error analysis · measurement bias."""),
+    code("""from pathlib import Path
+import json
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from bioimage_engine.datasets import load_bbbc039
+from bioimage_engine.methods import get_method
+from bioimage_engine.evaluate import iou_matrix, DSB_THRESHOLDS
+from bioimage_engine.benchmark import score_image, run_benchmark
+from bioimage_engine.overlay import label_colors
+
+plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})
+ROOT = Path("..")
+DATA = ROOT / "data/benchmarks/BBBC039"
+assert DATA.exists(), "Run: uv run python scripts/download_bbbc039.py"
+val = list(load_bbbc039(DATA, "validation"))
+print(len(val), "validation images;", sum(int(v.labels.max() > 0) for v in val), "with nuclei")"""),
+    md("""## 1. One image, prediction vs annotation
+
+The annotation is our reference. It is not perfect truth: annotators make choices about dim edges and tiny objects. But it is independent of our method, which is what matters."""),
+    code("""method = get_method("classical-watershed")
+params = method.Params.model_validate(json.loads((ROOT / "validation/results/tuned_params.json").read_text()))
+item = val[3]
+pred = method.run(item.image, params).labels
+from skimage.segmentation import find_boundaries
+fig, ax = plt.subplots(1, 2, figsize=(11, 4.5))
+lo, hi = np.percentile(item.image, [1, 99.5])
+for a, lab, title in [(ax[0], item.labels, "expert annotation"), (ax[1], pred, "BioImage prediction")]:
+    a.imshow(item.image, vmin=lo, vmax=hi)
+    a.contour(find_boundaries(lab), levels=[0.5], colors="yellow", linewidths=0.5)
+    a.set_title(f"{title}: {len(np.unique(lab)) - 1} nuclei"); a.axis("off")
+plt.tight_layout()"""),
+    md("""## 2. Matching objects with IoU
+
+For every (annotated, predicted) pair, IoU = overlap / union. A prediction is a **true positive** if it overlaps one annotated nucleus with IoU > 0.5. Above 0.5, each object can match at most one other, so matching is unambiguous.
+
+* unmatched predictions → **false positives**
+* unmatched annotations → **false negatives**"""),
+    code("""iou = iou_matrix(pred, item.labels)
+best = iou.max(axis=1)  # best IoU for each annotated nucleus
+plt.figure(figsize=(6, 3))
+plt.hist(best, bins=40); plt.axvline(0.5, color="r", ls="--")
+plt.xlabel("best IoU for each annotated nucleus"); plt.ylabel("count")
+r = score_image(item.name, pred, item.labels).row()
+print({k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()})"""),
+    md("""Most nuclei sit at IoU 0.85–0.95; a group sits near 0 (missed); a few are in between (merged with a neighbour, or poorly outlined).
+
+## 3. F1 vs average precision
+
+F1 at IoU 0.5 asks *"did you find the nucleus?"*. The Data Science Bowl **AP** asks the same at ten thresholds from 0.50 to 0.95 and averages TP/(TP+FP+FN), so it also asks *"is the outline exact?"*. Watch the score fall as the threshold rises:"""),
+    code("""res = score_image(item.name, pred, item.labels)
+scores = [res.tp[t] / (res.n_true + res.n_pred - res.tp[t]) for t in DSB_THRESHOLDS]
+plt.figure(figsize=(6, 3)); plt.plot(DSB_THRESHOLDS, scores, "o-")
+plt.xlabel("IoU threshold"); plt.ylabel("TP / (TP+FP+FN)"); plt.ylim(0, 1)
+print("AP =", round(float(np.mean(scores)), 3))"""),
+    md("""**Exercise 1.** Using `res.tp`, `res.n_true` and `res.n_pred`, compute the AP yourself, without `np.mean(scores)`."""),
+    code("""my_ap = None  # Exercise 1
+if my_ap is not None:
+    assert abs(my_ap - np.mean(scores)) < 1e-9; print("✓ matches")"""),
+    md("""## 4. Why tuning happens on the training split only
+
+The method has parameters. If we tried many settings and reported the best score *on the same images*, the score would be optimistic: we would partly be fitting the noise in those images. So BBBC039's official split is used like this:
+
+1. try 192 settings on **training** images, pick the best;
+2. check it on **validation** images;
+3. score the **test** images once, with nothing changed afterwards.
+
+The stored results (produced by `scripts/run_benchmark.py`):"""),
+    code("""rows = []
+for name in ["training_defaults", "validation_defaults", "validation_tuned", "test_defaults", "test_tuned"]:
+    d = json.loads((ROOT / f"validation/results/{name}.json").read_text())
+    p = d["pooled"]
+    rows.append({"run": name, "nuclei": p["n_true"], "precision": p["precision"], "recall": p["recall"],
+                 "F1": p["f1"], "AP": p["ap"], "mean IoU": p["mean_iou"], "splits": p["splits"], "merges": p["merges"]})
+pd.DataFrame(rows).round(3)"""),
+    md("""Tuning helped a little (test F1 0.891 → 0.898). Note that it traded splits for merges: the remaining errors moved, they did not disappear.
+
+## 5. Per-image view: the worst images matter
+
+Pooled numbers can hide images where the method fails badly."""),
+    code("""per = pd.read_csv(ROOT / "validation/results/test_tuned_per_image.csv")
+plt.figure(figsize=(6, 3)); plt.scatter(per.n_true, per.f1, s=12)
+plt.xlabel("annotated nuclei in image"); plt.ylabel("F1")
+per.sort_values("f1").head(5)[["image", "n_true", "n_pred", "f1", "ap", "merges", "splits"]]"""),
+    md("""## 6. Do the measurements agree?
+
+Matching says *which* nuclei were found. A separate question is whether measurements taken from our outlines agree with those from the expert outlines. Here: area of each matched pair."""),
+    code("""ratios = []
+for it in val[:20]:
+    p_ = method.run(it.image, params).labels
+    m = iou_matrix(p_, it.labels)
+    at = np.bincount(it.labels.ravel(), minlength=m.shape[0] + 1)[1:]
+    ap_ = np.bincount(p_.ravel(), minlength=m.shape[1] + 1)[1:]
+    t, q = np.nonzero(m > 0.5)
+    ratios += list(ap_[q] / at[t])
+ratios = np.array(ratios)
+plt.figure(figsize=(6, 3)); plt.hist(ratios, bins=60, range=(0.6, 1.4)); plt.axvline(1, color="r")
+plt.xlabel("predicted area / annotated area")
+print(f"median {np.median(ratios):.3f}; within ±10 %: {np.mean(abs(ratios - 1) <= 0.1):.0%}")"""),
+    md("""Our areas are a few percent too small: the global threshold cuts off the dim rim that annotators include. A *consistent* bias like this matters less when comparing conditions analysed the same way, and more when reporting absolute sizes.
+
+## Questions
+
+1. Precision is higher than recall. In plain words, what kind of mistake does the method make more often?
+2. Why is AP so much lower than F1, even though matched outlines have IoU ≈ 0.9?
+3. Rescaling an image's contrast (multiplying every pixel by 0.5) does not change our results at all. Why? (Hint: what happens to Otsu's threshold?)
+4. A paper reports "95 % accuracy" for a nucleus segmenter. Which questions from this notebook would you ask before believing it?
+
+## References
+
+* Caicedo JC et al. (2019) Evaluation of deep learning strategies for nucleus segmentation in fluorescence images. *Cytometry A* 95:952–965 (BBBC039, AP metric).
+* Ljosa V, Sokolnicki KL, Carpenter AE (2012) Annotated high-throughput microscopy image sets for validation. *Nat Methods* 9:637.
+* Caicedo JC et al. (2019) Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl. *Nat Methods* 16:1247–1253."""),
+]
+
 
 def build(name: str, cells: list) -> Path:
     nb = nbformat.v4.new_notebook(cells=cells)
@@ -407,9 +531,10 @@ def build(name: str, cells: list) -> Path:
 if __name__ == "__main__":
     import sys
 
-    wanted = sys.argv[1:] or ["01", "02", "03"]
+    wanted = sys.argv[1:] or ["01", "02", "03", "04"]
     books = {"01": ("01_thresholding_and_seeds.ipynb", NB01),
              "02": ("02_watershed_and_scoring.ipynb", NB02),
-             "03": ("03_measuring_nuclei.ipynb", NB03)}
+             "03": ("03_measuring_nuclei.ipynb", NB03),
+             "04": ("04_validation.ipynb", NB04)}
     for key in wanted:
         print("wrote", build(*books[key]))

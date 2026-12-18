@@ -31,3 +31,9 @@
 - Fixed: Freedman–Diaconis bin count (was inverted) caught by visual check; ruff configuration that had silently stopped linting.
 - Learning notebook 03 (measurements).
 - Tests: 104 Python, 7 frontend unit, extended browser smoke test.
+
+## 2026-12-18 — Phase 5: validation on real data
+- Engine: `datasets` (BBBC039 loader, map-coloured mask decoder, official split) and `benchmark` (per-image and pooled metrics: precision, recall, F1, AP 0.5:0.95, IoU, Dice, splits, merges, counting error).
+- Scripts: `download_bbbc039.py` (checksums, safe unzip), `run_benchmark.py` (eval, training-split grid search, stress tests).
+- Results: BBBC039 test split F1 0.898, AP 0.637 (tuned on training only, frozen before test); error analysis, stress tests and measurement agreement in VALIDATION.md. Raw results in `validation/results/`.
+- Notebook 04 (validation). Tests for the mask decoder and benchmark scoring.

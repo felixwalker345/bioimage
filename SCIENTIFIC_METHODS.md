@@ -45,7 +45,10 @@ Output contract for every method: int32 label image, 0 = background, 1..N = nucl
 - IoU(P,T) = |P∩T| / |P∪T|, computed for all pairs from the pixel-overlap contingency table.
 - Match: IoU > t (strict); for t ≥ 0.5 matches are unique. TP = matches, FP = unmatched predictions, FN = unmatched truths. Precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN).
 - DSB 2018 score at t: TP/(TP+FP+FN); AP = mean over t = 0.50, 0.55, …, 0.95 (Caicedo et al. 2019).
-- Split: a true object overlapped (IoU ≥ 0.1) by ≥ 2 predictions. Merge: a prediction overlapping ≥ 2 true objects.
+- Split: a true nucleus containing at least half of each of ≥ 2 predictions. Merge: a prediction containing at least half of each of ≥ 2 true nuclei. (Containment, not IoU: a big clump has low IoU with each small nucleus inside it. Changed in Phase 5.)
+- Dice of a matched pair = 2·IoU / (1 + IoU). Counting error per image = n_pred − n_true.
+- Pooling (Phase 5): TP/FP/FN are summed over all images of a split before taking ratios; per-image values are kept alongside, so poor images stay visible.
+- Benchmark protocol: parameters chosen on the training split only; the test split is scored once with parameters frozen (VALIDATION.md).
 
 ## Planned classical pipeline
 1. Preprocessing: float conversion, optional background subtraction, Gaussian or median denoising.
@@ -74,7 +77,14 @@ Shape: area, perimeter, centroid, bounding box, major/minor axis length, eccentr
 Intensity (raw image): mean, integrated, standard deviation. Integrated DNA-stain intensity is proportional to DNA content only under linear, unsaturated acquisition.
 Population: count, mean/median/SD of each feature, distributions, nearest-neighbour distances; density only with calibration.
 
-## Known limitations (to be verified)
+## Known limitations
+Measured on BBBC039 (Phase 5, VALIDATION.md):
+- A single global threshold misses dim nuclei and under-estimates area by ~4 % (median) because it cuts off the dim rim.
+- Objects under `min_area` (default 30 px) are removed by design; some annotated small objects are therefore always missed.
+- Merging of touching nuclei is the main segmentation error after misses; blur makes it worse.
+- Without background subtraction, uneven illumination sharply reduces recall.
+
+Earlier, not yet quantified on real data:
 - Pixel-grid perimeter estimates are biased; small objects can show circularity > 1.
 - Distance-transform watershed over-splits elongated/irregular nuclei and under-splits tightly packed ones.
 - Border-cut nuclei have wrong morphology.

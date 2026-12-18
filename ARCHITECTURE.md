@@ -1,9 +1,9 @@
 # Architecture
 
-_Status: Phases 1–4 implemented (adds measure, summary, exports, results panel); (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phases 1–5 implemented (Phase 5 adds `datasets`, `benchmark`, `scripts/run_benchmark.py`, `validation/results/`); Phases 1–4: (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
-1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `synthetic`, `provenance`.
+1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `datasets` (annotated benchmark loaders), `benchmark` (runs a method over a dataset and scores it), `synthetic`, `provenance`.
 2. **Backend** (FastAPI, `backend/`): file upload, display rendering, method listing, analysis runs, exports. Local filesystem storage under `workspace/`.
 3. **Frontend** (`frontend/`): React 19 + TypeScript + Vite + Mantine 9. `src/api.ts` (typed client), `src/viewport.ts` (zoom/pan maths, unit-tested), `components/ImageViewer.tsx`, `components/MetadataPanel.tsx`. Vite proxies `/api` to the backend.
 4. **Notebooks and scripts**: learning notebooks and the benchmark runner, calling the engine directly.

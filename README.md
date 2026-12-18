@@ -57,3 +57,11 @@ uv run ruff check .           # Python lint
 cd frontend && npm test       # frontend unit tests
 cd frontend && npm run e2e    # browser smoke test (needs both servers running and Chrome)
 ```
+
+## Benchmark (real data)
+
+```bash
+uv run python scripts/download_bbbc039.py               # BBBC039, CC0, ~70 MB
+uv run python scripts/run_benchmark.py eval --split validation
+```
+See VALIDATION.md for the protocol and results.

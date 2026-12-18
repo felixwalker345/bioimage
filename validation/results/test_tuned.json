@@ -1,0 +1,72 @@
+{
+  "dataset": "BBBC039",
+  "data_type": "real (expert annotations)",
+  "split": "test",
+  "method": "classical-watershed",
+  "params": {
+    "preprocess": {
+      "background": "none",
+      "background_radius": 30.0,
+      "denoise": "gaussian",
+      "denoise_size": 1.0
+    },
+    "detection": {
+      "threshold_method": "otsu",
+      "threshold_value": null,
+      "threshold_scale": 1.0,
+      "local_block_size": 101,
+      "local_offset": 0.0,
+      "min_area": 30,
+      "fill_holes": true,
+      "opening_radius": 1,
+      "seed_source": "distance",
+      "min_seed_distance": 8,
+      "seed_smoothing": 2.0
+    },
+    "segmentation": {
+      "landscape": "distance",
+      "compactness": 0.0,
+      "intensity_smoothing": 1.0
+    }
+  },
+  "pooled": {
+    "n_images": 50,
+    "n_true": 5720,
+    "n_pred": 5151,
+    "precision": 0.947582993593477,
+    "recall": 0.8533216783216783,
+    "f1": 0.8979854659184987,
+    "ap": 0.6370470656351591,
+    "ap_by_threshold": {
+      "0.5": 0.8149,
+      "0.55": 0.7969,
+      "0.6": 0.7804,
+      "0.65": 0.7653,
+      "0.7": 0.7447,
+      "0.75": 0.712,
+      "0.8": 0.6546,
+      "0.85": 0.5637,
+      "0.9": 0.3941,
+      "0.95": 0.144
+    },
+    "mean_iou": 0.8950657201161604,
+    "mean_dice": 0.9419608691110162,
+    "splits": 72,
+    "merges": 221,
+    "mean_abs_count_error": 11.42,
+    "mean_rel_count_error": -0.10255897308244569,
+    "median_image_f1": 0.9088535485402326,
+    "worst_image_f1": 0.22727272727272727
+  },
+  "versions": {
+    "python": "3.13.18",
+    "bioimage-engine": "0.1.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-image": "0.26.0",
+    "tifffile": "2026.12.12",
+    "imageio": "2.38.2"
+  },
+  "date": "2026-12-18",
+  "params_file": "validation/results/tuned_params.json"
+}

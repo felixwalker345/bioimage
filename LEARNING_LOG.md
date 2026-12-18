@@ -72,3 +72,21 @@
 
 **Try it**
 - Run segmentation on the synthetic OME-TIFF, open Charts, plot area against integrated intensity, click the outlier point and look at that nucleus in the viewer. Is it one nucleus or two?
+
+## 2026-12-18 — Phase 5: is it actually right?
+**Notebook:** `notebooks/04_validation.ipynb` (exercise: compute AP for one image yourself).
+
+**Concepts introduced**
+- **Ground truth and its limits.** Expert annotations are the reference, not the truth; annotators disagree, especially on dim edges and tiny objects.
+- **Object matching.** A predicted nucleus counts as correct only if it overlaps one annotated nucleus by IoU > 0.5. Precision, recall and F1 are then counts of objects, not pixels.
+- **Strict metrics.** AP averaged over IoU 0.5–0.95 rewards boundary accuracy; F1 at 0.5 rewards finding nuclei. Report both.
+- **Pooled vs per-image scores**, and why the worst image matters.
+- **Train / validation / test splits.** Parameters are chosen on training data only; the test split is scored once, with parameters frozen. Otherwise the score is optimistic (overfitting by parameter tuning).
+- **Error analysis.** Classify failures (missed, merged, split, poor outline) before trying to fix them.
+- **Robustness testing.** Degrade real images on purpose (noise, blur, uneven light) to find where a method breaks. Some apparent tests are no tests: Otsu is unaffected by rescaling contrast.
+- **Metrics can be wrong too.** The first merge rule (IoU ≥ 0.1) missed big clumps of small nuclei, found only by looking at the worst image. Always inspect failures by eye; a metric is code and can have bugs.
+- **Hidden assumptions.** The seed spacing encodes an expected nucleus size; when nuclei are much smaller, the method merges them.
+- **Measurement bias.** Even correctly matched nuclei can be measured systematically too small. Consistent bias matters less for comparisons than for absolute values.
+
+**Try it**
+- Open `validation/results/test_tuned_per_image.csv`, find the image with the lowest F1, load `data/benchmarks/BBBC039/images/<name>.tif` in the app and see why.

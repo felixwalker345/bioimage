@@ -3,7 +3,7 @@
 _Last updated: 2026-12-18_
 
 ## Current phase
-**Phase 4 — quantification: complete.** Next: Phase 5 (validation on real annotated data, BBBC039).
+**Phase 5 — validation: complete (BBBC039).** Next: Phase 6 (ML comparison), which needs Felix's go-ahead on dependencies.
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG.
@@ -28,6 +28,7 @@ Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser 
 - Phase 4 backend: measurements computed with each segmentation; `/measurements`, `/export.csv`, `/export.zip`, `/objects/{label}`; summary in manifest.
 - Phase 4 frontend: ResultsPanel (summary, table, charts via lazily loaded Plotly basic bundle), linked selection, export buttons; `stats.histogram` (Freedman–Diaconis).
 - Learning notebook `notebooks/03_measuring_nuclei.ipynb`.
+- Phase 5: `datasets` (BBBC039 loader, map-coloured mask decoder, official split), `benchmark` (per-image and pooled F1, AP 0.5:0.95, IoU, Dice, splits, merges, counting error), `scripts/download_bbbc039.py` (checksums), `scripts/run_benchmark.py` (eval / tune / stress). Results in `validation/results/` and VALIDATION.md. Headline (test split, tuned, frozen before test): F1 0.898, AP 0.637, mean IoU 0.895; area under-estimated ~4 %. Notebook `04_validation`.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
 ## Decisions
@@ -59,9 +60,12 @@ Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser 
 - Clark–Evans R has no edge correction and no significance test (stated in UI).
 - Anisotropic pixel sizes are not converted to µm (pixel units only).
 - Dim nuclei below the global threshold are missed (visible in notebook 01); the local method or a lower threshold scale helps.
+- Real-data validation (BBBC039 test): ~15 % of nuclei not matched. Merges are the largest error (worst image: small, packed nuclei; the 8 px seed spacing assumes nucleus size); missed nuclei are mostly small (< 100 px) or dim (below the global Otsu threshold). Area is biased ~4 % low.
+- Split/merge counts now use a containment rule (changed in Phase 5; the IoU ≥ 0.1 rule missed clumps).
+- Uneven illumination badly hurts the default (no background correction) setting; background subtraction fixes it (VALIDATION.md stress tests).
+- Generalisation beyond one cell line / microscope is not established.
 - Whole image is held in memory; very large images (> few GB) are not supported.
 
 ## Immediate next actions
-1. Phase 5: `scripts/download_bbbc039.py` (CC0; hosts allowed), loader for its masks and official split, benchmark runner reporting F1@0.5, AP 0.5:0.95, mean IoU, splits/merges, counting error, per image and overall; parameter tuning on the training split only, evaluation on the test split; results into VALIDATION.md.
-2. Notebook 04: validating against ground truth.
-3. Then present Phase 6 (Cellpose/StarDist comparison) plan to Felix before adding heavy dependencies.
+1. Present the Phase 6 plan (Cellpose / StarDist vs classical on BBBC039 test + a BBBC038 fluorescence subset) to Felix; get approval for the heavy dependencies (PyTorch / TensorFlow) and model licences.
+2. Optional quick wins found in Phase 5: a "BBBC039-tuned" preset, a warning when the background varies strongly across the image, and a minimum-area hint in the UI.
