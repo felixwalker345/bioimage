@@ -89,3 +89,88 @@ export function displayUrl(id: string, s: PlaneSelection): string {
   })
   return `/api/images/${id}/display.png?${q}`
 }
+
+// ---------------------------------------------------------------- detection (Phase 2)
+
+export interface PreprocessParams {
+  background: 'none' | 'opening'
+  background_radius: number
+  denoise: 'none' | 'gaussian' | 'median'
+  denoise_size: number
+}
+
+export interface DetectionParams {
+  threshold_method: 'otsu' | 'li' | 'triangle' | 'local' | 'manual'
+  threshold_value: number | null
+  threshold_scale: number
+  local_block_size: number
+  local_offset: number
+  min_area: number
+  fill_holes: boolean
+  opening_radius: number
+  seed_source: 'distance' | 'intensity'
+  min_seed_distance: number
+  seed_smoothing: number
+}
+
+export interface DetectionRequest {
+  plane: { channel: number; z: number; t: number }
+  preprocess: PreprocessParams
+  detection: DetectionParams
+}
+
+export interface DetectionParamInfo {
+  defaults: DetectionRequest
+  // JSON Schema from the backend; used for help text only.
+  descriptions: Record<string, string>
+}
+
+export interface DetectionResult {
+  id: string
+  kind: 'detection'
+  created_at: string
+  inputs: Record<string, unknown>
+  params: { preprocess: PreprocessParams; detection: DetectionParams }
+  results: {
+    threshold: number | null
+    n_seeds: number
+    n_components: number
+    foreground_fraction: number
+    warnings: string[]
+  }
+  software: Record<string, string>
+  seeds: [number, number][]
+}
+
+export type DetectionLayer = 'processed' | 'seed_map' | 'background' | 'mask'
+
+export async function getDetectionParams(): Promise<DetectionParamInfo> {
+  const body = await (await check(await fetch('/api/detection-params'))).json()
+  const descriptions: Record<string, string> = {}
+  for (const def of Object.values(body.schema.$defs ?? {}) as { properties?: object }[]) {
+    for (const [k, v] of Object.entries(def.properties ?? {})) {
+      if ((v as { description?: string }).description) descriptions[k] = (v as { description: string }).description
+    }
+  }
+  return { defaults: body.defaults, descriptions }
+}
+
+export async function runDetection(imageId: string, req: DetectionRequest): Promise<DetectionResult> {
+  const res = await fetch(`/api/images/${imageId}/detections`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  })
+  if (res.status === 422) {
+    const body = await res.json()
+    const detail = Array.isArray(body.detail)
+      ? body.detail.map((d: { loc: string[]; msg: string }) => `${d.loc.slice(1).join('.')}: ${d.msg}`).join('; ')
+      : body.detail
+    throw new ApiError(422, detail)
+  }
+  return (await check(res)).json()
+}
+
+export function layerUrl(analysisId: string, layer: DetectionLayer): string {
+  return `/api/detections/${analysisId}/layers/${layer}.png`
+}

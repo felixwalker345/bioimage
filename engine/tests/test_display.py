@@ -1,6 +1,7 @@
 import imageio.v3 as iio
 import numpy as np
 import pytest
+
 from bioimage_engine.display import display_window, encode_png, to_display_uint8
 
 

@@ -16,4 +16,17 @@ Objects matched one-to-one by IoU. Reported: precision, recall, F1 at IoU 0.5; a
 Low contrast, added noise, touching nuclei, irregular morphology, staining intensity, nucleus size, image quality.
 
 ## Results
-None yet.
+No real-data results yet.
+
+### Synthetic sanity checks (Phase 2, detection only)
+These use `bioimage_engine.synthetic` images with exact ground truth. They test that the code does what it should; they say nothing about performance on real microscopy.
+
+Detection scoring (`evaluate.score_detection`): a true nucleus is *hit* if it contains exactly one seed, *split* if ≥ 2, *missed* if 0; seeds on background are false positives. Precision = (hit + split) / seeds; recall = (hit + split) / true nuclei.
+
+| Scenario (512×640, 60 nuclei, seeds 0–2) | Recall | Splits | Background seeds |
+|---|---|---|---|
+| Touching allowed, even illumination, defaults | 0.97–1.00 | 0 | 0 |
+| ±40 % illumination gradient, no correction | 0.88–0.92 | 0 | 0 |
+| Same, opening background subtraction | 0.95–0.97 | 0 | 0 |
+| Same, local threshold (offset −50) | 0.97–1.00 | 0 | 0 |
+

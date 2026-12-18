@@ -1,6 +1,6 @@
 # Architecture
 
-_Status: Phase 1 implemented (io, display, synthetic, upload/display API, viewer). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phases 1–2 implemented (io, display, synthetic, preprocess, detection, evaluate, provenance, overlay; upload/display/detection API; viewer with overlays). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
 1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `synthetic`, `provenance`.
@@ -31,7 +31,7 @@ class SegmentationResult:
 ## Dependencies
 See spec §6.
 
-## Current API (Phase 1)
+## Current API
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Liveness + engine version |
@@ -40,3 +40,7 @@ See spec §6.
 | GET | `/api/images/{id}` | Record: id, uploaded_at, sha256, size_bytes, metadata |
 | DELETE | `/api/images/{id}` | Remove image |
 | GET | `/api/images/{id}/display.png?channel&z&t&mode&low_percentile&high_percentile` | 8-bit display PNG; window in `X-Display-Low/High` headers |
+| GET | `/api/detection-params` | Default detection request + JSON Schema (descriptions used as UI help) |
+| POST | `/api/images/{id}/detections` | Body `{plane, preprocess, detection}`; 201 with manifest + seeds; 422 on invalid params |
+| GET | `/api/detections/{id}` | Stored manifest + seeds |
+| GET | `/api/detections/{id}/layers/{processed,seed_map,background,mask}.png` | Display renderings; `mask` is an RGBA overlay |

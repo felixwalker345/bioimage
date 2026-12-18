@@ -6,6 +6,7 @@ import imageio.v3 as iio
 import numpy as np
 import pytest
 import tifffile
+
 from bioimage_engine.io import (
     ImageLoadError,
     load_image,

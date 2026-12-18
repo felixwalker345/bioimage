@@ -8,6 +8,11 @@ interface Props {
   width: number
   height: number
   calibration: Calibration
+  /** Transparent RGBA image drawn over the base image (e.g. the foreground mask). */
+  overlaySrc?: string | null
+  overlayOpacity?: number
+  /** Points to mark, as [row, col] in image pixels (e.g. detection seeds). */
+  points?: [number, number][] | null
 }
 
 /**
@@ -15,7 +20,15 @@ interface Props {
  * Pixels are drawn unsmoothed when zoomed in so individual pixels stay visible,
  * which matters when judging segmentation boundaries later.
  */
-export function ImageViewer({ src, width, height, calibration }: Props) {
+export function ImageViewer({
+  src,
+  width,
+  height,
+  calibration,
+  overlaySrc,
+  overlayOpacity = 1,
+  points,
+}: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<Viewport>({ x: 0, y: 0, scale: 1 })
   // Track which src has finished loading instead of resetting flags in an effect.
@@ -101,12 +114,7 @@ export function ImageViewer({ src, width, height, calibration }: Props) {
           touchAction: 'none',
         }}
       >
-        <img
-          src={src}
-          alt="Microscopy image"
-          draggable={false}
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
+        <div
           style={{
             position: 'absolute',
             left: 0,
@@ -118,7 +126,42 @@ export function ImageViewer({ src, width, height, calibration }: Props) {
             imageRendering: view.scale >= 2 ? 'pixelated' : 'auto',
             userSelect: 'none',
           }}
-        />
+        >
+          <img
+            src={src}
+            alt="Microscopy image"
+            draggable={false}
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setFailedSrc(src)}
+            style={{ position: 'absolute', inset: 0, width, height }}
+          />
+          {overlaySrc && (
+            <img
+              src={overlaySrc}
+              alt="Overlay"
+              data-testid="overlay"
+              draggable={false}
+              style={{ position: 'absolute', inset: 0, width, height, opacity: overlayOpacity }}
+            />
+          )}
+          {points && points.length > 0 && (
+            <svg
+              data-testid="seed-layer"
+              width={width}
+              height={height}
+              viewBox={`0 0 ${width} ${height}`}
+              style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
+            >
+              {points.map(([r, c], i) => (
+                <g key={i} transform={`translate(${c + 0.5} ${r + 0.5})`}>
+                  {/* Sizes divided by scale so markers stay the same size on screen. */}
+                  <circle r={4 / view.scale} fill="none" stroke="#000" strokeWidth={3 / view.scale} />
+                  <circle r={4 / view.scale} fill="none" stroke="#ffd43b" strokeWidth={1.5 / view.scale} />
+                </g>
+              ))}
+            </svg>
+          )}
+        </div>
         {loading && (
           <Loader pos="absolute" top="50%" left="50%" style={{ transform: 'translate(-50%,-50%)' }} />
         )}

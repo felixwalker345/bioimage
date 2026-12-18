@@ -4,8 +4,9 @@ import imageio.v3 as iio
 import numpy as np
 import pytest
 import tifffile
-from bioimage_backend.app import create_app
 from fastapi.testclient import TestClient
+
+from bioimage_backend.app import create_app
 
 
 @pytest.fixture
@@ -94,3 +95,65 @@ def test_image_reloaded_after_restart(tmp_path):
     fresh = TestClient(create_app(workspace=tmp_path))  # new process, empty cache
     r = fresh.get(f"/api/images/{image_id}/display.png")
     assert r.status_code == 200
+
+
+def synthetic_upload(client):
+    from bioimage_engine.synthetic import make_nuclei_image
+
+    s = make_nuclei_image((128, 160), 8, allow_touching=False, seed=4)
+    b = io.BytesIO()
+    tifffile.imwrite(b, s.image)
+    return upload(client, b.getvalue()).json()["id"], s
+
+
+def test_detection_run_returns_manifest_seeds_and_layers(client):
+    image_id, s = synthetic_upload(client)
+    r = client.post(f"/api/images/{image_id}/detections",
+                    json={"detection": {"min_seed_distance": 5}})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["kind"] == "detection"
+    assert body["params"]["detection"]["min_seed_distance"] == 5
+    assert body["params"]["preprocess"]["denoise"] == "gaussian"  # defaults recorded
+    assert body["inputs"]["sha256"] and body["software"]["scikit-image"]
+    assert body["results"]["n_seeds"] == len(body["seeds"]) == s.params["n_placed"]
+    aid = body["id"]
+    assert client.get(f"/api/detections/{aid}").json()["seeds"] == body["seeds"]
+    mask = iio.imread(client.get(f"/api/detections/{aid}/layers/mask.png").content)
+    assert mask.shape == (128, 160, 4)
+    proc = iio.imread(client.get(f"/api/detections/{aid}/layers/processed.png").content)
+    assert proc.dtype == np.uint8
+    assert client.get(f"/api/detections/{aid}/layers/background.png").status_code == 404
+    assert client.get(f"/api/detections/{aid}/layers/nonsense.png").status_code == 404
+
+
+def test_detection_with_background_layer(client):
+    image_id, _ = synthetic_upload(client)
+    body = client.post(f"/api/images/{image_id}/detections",
+                       json={"preprocess": {"background": "opening"}}).json()
+    assert client.get(f"/api/detections/{body['id']}/layers/background.png").status_code == 200
+
+
+def test_detection_validation_errors(client):
+    image_id, _ = synthetic_upload(client)
+    url = f"/api/images/{image_id}/detections"
+    assert client.post(url, json={"detection": {"threshold_method": "magic"}}).status_code == 422
+    assert client.post(url, json={"detection": {"threshold_method": "manual"}}).status_code == 422
+    assert client.post(url, json={"plane": {"channel": 5}}).status_code == 422
+    assert client.post("/api/images/" + "0" * 32 + "/detections", json={}).status_code == 404
+    assert client.get("/api/detections/" + "0" * 32).status_code == 404
+
+
+def test_detection_reloaded_from_disk(tmp_path):
+    c1 = TestClient(create_app(workspace=tmp_path))
+    image_id, _ = synthetic_upload(c1)
+    aid = c1.post(f"/api/images/{image_id}/detections", json={}).json()["id"]
+    c2 = TestClient(create_app(workspace=tmp_path))
+    assert c2.get(f"/api/detections/{aid}/layers/mask.png").status_code == 200
+
+
+def test_detection_params_endpoint(client):
+    body = client.get("/api/detection-params").json()
+    assert body["defaults"]["detection"]["threshold_method"] == "otsu"
+    props = body["schema"]["$defs"]["DetectionParams"]["properties"]
+    assert "description" in props["min_seed_distance"]

@@ -13,8 +13,16 @@ bioimage-backend = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.8", "httpx>=0.27"]
+notebooks = ["jupyterlab>=4", "matplotlib>=3.9", "nbformat>=5", "nbclient>=0.10", "ipykernel>=6"]
+
+[tool.uv]
+default-groups = ["dev", "notebooks"]
 
 [tool.ruff]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_notebooks.py" = ["E501"]
 line-length = 100
 target-version = "py311"
 
@@ -26,3 +34,6 @@ testpaths = ["engine/tests", "backend/tests"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.File", "fastapi.Query"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bioimage_engine", "bioimage_backend"]

@@ -9,14 +9,25 @@ import os
 from pathlib import Path
 from typing import Literal
 
-import bioimage_engine
-from bioimage_engine.display import display_window, encode_png, to_display_uint8
-from bioimage_engine.io import ImageLoadError
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
+import bioimage_engine
+from bioimage_engine.display import display_window, encode_png, to_display_uint8
+from bioimage_engine.io import ImageLoadError
+from bioimage_engine.overlay import mask_overlay_rgba
+
+from .analyses import AnalysisNotFound, AnalysisStore, DetectionRequest
 from .storage import ImageNotFound, ImageStore
+
+LAYERS = ("processed", "seed_map", "background", "mask")
+
+
+def png_response(png: bytes, headers: dict[str, str] | None = None) -> Response:
+    return Response(png, media_type="image/png",
+                    headers={"Cache-Control": "no-cache", **(headers or {})})
+
 
 DEFAULT_WORKSPACE = Path(os.environ.get("BIOIMAGE_WORKSPACE", "workspace"))
 DEFAULT_MAX_UPLOAD_MB = int(os.environ.get("BIOIMAGE_MAX_UPLOAD_MB", "200"))
@@ -26,6 +37,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
                max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB) -> FastAPI:
     app = FastAPI(title="BioImage API", version=bioimage_engine.__version__)
     store = ImageStore(workspace)
+    analyses = AnalysisStore(workspace, store)
     max_bytes = max_upload_mb * 1024 * 1024
 
     # The Vite dev server proxies /api, but allow direct access from it too.
@@ -105,6 +117,50 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
                 "Access-Control-Expose-Headers": "X-Display-Low, X-Display-High",
                 "Cache-Control": "no-cache",
             },
+        )
+
+    @app.get("/api/detection-params")
+    def detection_params():
+        """Default parameters and their JSON Schema (descriptions drive UI help text)."""
+        return {"defaults": DetectionRequest().model_dump(),
+                "schema": DetectionRequest.model_json_schema()}
+
+    @app.post("/api/images/{image_id}/detections", status_code=201)
+    def run_detection(image_id: str, req: DetectionRequest):
+        get_or_404(image_id)
+        try:
+            return analyses.run_detection(image_id, req)
+        except (IndexError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get("/api/detections/{analysis_id}")
+    def get_detection(analysis_id: str):
+        try:
+            manifest = analyses.manifest(analysis_id)
+            seeds = analyses.arrays(analysis_id)["seeds"].tolist()
+        except AnalysisNotFound:
+            raise HTTPException(404, "Analysis not found.") from None
+        return {**manifest, "seeds": seeds}
+
+    @app.get("/api/detections/{analysis_id}/layers/{layer}.png")
+    def detection_layer(analysis_id: str, layer: str,
+                        mode: Literal["percentile", "full-range"] = "percentile"):
+        if layer not in LAYERS:
+            raise HTTPException(404, f"Unknown layer. Available: {', '.join(LAYERS)}.")
+        try:
+            arrays = analyses.arrays(analysis_id)
+        except AnalysisNotFound:
+            raise HTTPException(404, "Analysis not found.") from None
+        if layer not in arrays:
+            raise HTTPException(404, f"This analysis has no '{layer}' layer.")
+        if layer == "mask":
+            return png_response(encode_png(mask_overlay_rgba(arrays["mask"])))
+        data = arrays[layer]
+        window = display_window(data, mode)
+        return png_response(
+            encode_png(to_display_uint8(data, window)),
+            {"X-Display-Low": repr(window.low), "X-Display-High": repr(window.high),
+             "Access-Control-Expose-Headers": "X-Display-Low, X-Display-High"},
         )
 
     return app

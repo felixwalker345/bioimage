@@ -18,6 +18,22 @@ _Status: planned methods (Phase 0). Each section is filled in with exact definit
 - **JPEG** is accepted with a warning: lossy compression changes intensities, so intensity measurements from JPEG are unreliable.
 - **Display.** The browser sees an 8-bit rendering: intensities in a window [low, high] are mapped linearly to 0–255 (`(I − low)/(high − low)`, clipped). Default window = 0.5th–99.5th percentile. This affects only what is seen, never measurements.
 
+## Preprocessing (implemented, Phase 2)
+All outputs stay in the input's intensity units (float64, no rescaling), so thresholds can be read against the original image.
+- **Background subtraction (optional):** background B = opening(I, disk(r)) = dilation(erosion(I)); corrected = I − B (white top-hat). Requires r larger than the largest nucleus radius. Exact for linear backgrounds more than 2r from the image border; inaccurate near the border. Under a nucleus on a sloped background the estimate is within a few percent (tested).
+- **Denoising:** Gaussian filter (σ px) or median filter (disk radius px). Default Gaussian σ = 1.
+
+## Detection (implemented, Phase 2)
+1. **Threshold** on the preprocessed image: Otsu (max between-class variance), Li (min cross-entropy), triangle, local (Gaussian-weighted neighbourhood mean − offset, block size px), or manual. Automatic global thresholds can be multiplied by `threshold_scale`.
+2. **Mask clean-up:** binary opening (disk, radius px) → hole filling → removal of components with area < `min_area` px. Connectivity 1 (4-neighbour) for labelling.
+3. **Seed map:** Euclidean distance transform of the mask (default) or the masked intensity; Gaussian-smoothed (σ = `seed_smoothing`).
+4. **Seeds:** local maxima of the seed map at least `min_seed_distance` px apart (Chebyshev distance, scikit-image `peak_local_max`), restricted to each connected component. A component with no strict maximum gets one seed at its seed-map maximum, so every component has ≥ 1 seed.
+5. **QC warnings:** foreground > 60 % of the image; no objects; objects touching the border; components containing > 1 seed.
+
+Synthetic sanity checks (not real-data performance): with default settings, seed recall ≥ 0.95 on well-separated synthetic nuclei; on a synthetic illumination gradient (±40 %), background subtraction raised recall from ≈0.88–0.92 to ≈0.95–0.97 (`engine/tests/test_detection.py`, notebook 01).
+
+**Detection limitations:** dim nuclei below a global threshold are missed; a `min_seed_distance` larger than the spacing of touching nuclei merges them; elongated or lobed nuclei can produce two distance maxima (over-splitting); the counts are candidates, not validated nucleus numbers.
+
 ## Planned classical pipeline
 1. Preprocessing: float conversion, optional background subtraction, Gaussian or median denoising.
 2. Foreground: Otsu / Li / local threshold; morphological clean-up; minimum size.

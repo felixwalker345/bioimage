@@ -25,3 +25,19 @@
 **Try it**
 - Open `data/samples/synthetic_nuclei_2ch.ome.tif`, switch between the three contrast modes and note the value range in the metadata panel.
 - Read `engine/src/bioimage_engine/io.py`, function `_imagej_calibration`: why is the pixel size `den / num`?
+
+## 2026-12-18 — Phase 2: finding nuclei
+**Notebook:** `notebooks/01_thresholding_and_seeds.ipynb` (with 4 exercises; exercise 1 is to vectorise Otsu's method yourself).
+
+**Concepts introduced**
+- **Histogram and global thresholding.** Background and nuclei form two intensity populations; a threshold splits them.
+- **Otsu's method.** Choose the threshold maximising between-class variance ω₀ω₁(μ₀−μ₁)². Li and triangle optimise other criteria; each assumes something about the histogram.
+- **Uneven illumination and background subtraction.** Morphological opening (erosion then dilation) with a disk larger than a nucleus estimates the background; subtracting it is the white top-hat.
+- **Convolution-based smoothing.** Gaussian and median filters trade noise for detail.
+- **Morphological clean-up.** Opening removes specks and thin bridges; hole filling; minimum-area filtering.
+- **Distance transform and local maxima.** Centres of convex objects are furthest from the edge; hilltops become seeds, one per nucleus.
+- **Detection metrics.** Hits, misses, splits and false seeds; precision and recall.
+- **Provenance.** Every run stores the image hash, every parameter and software versions so it can be reproduced.
+
+**Try it**
+- In the app, open the synthetic OME-TIFF, run detection, then switch the image layer to "Distance map" and find the pair of touching nuclei that received a single seed. Lower "Min. seed distance" and run again.
