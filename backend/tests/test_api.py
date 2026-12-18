@@ -157,3 +157,50 @@ def test_detection_params_endpoint(client):
     assert body["defaults"]["detection"]["threshold_method"] == "otsu"
     props = body["schema"]["$defs"]["DetectionParams"]["properties"]
     assert "description" in props["min_seed_distance"]
+
+
+def test_methods_listed(client):
+    methods = client.get("/api/methods").json()
+    assert methods[0]["name"] == "classical-watershed"
+    assert methods[0]["defaults"]["segmentation"]["landscape"] == "distance"
+
+
+def test_segmentation_run_layers_and_object_lookup(client):
+    image_id, s = synthetic_upload(client)
+    r = client.post(f"/api/images/{image_id}/segmentations",
+                    json={"params": {"detection": {"min_seed_distance": 5}}})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["kind"] == "segmentation" and body["params"]["method"] == "classical-watershed"
+    assert body["params"]["detection"]["min_seed_distance"] == 5
+    assert body["results"]["n_objects"] == s.params["n_placed"]
+    aid = body["id"]
+    for layer in ("labels", "outlines", "mask", "processed", "landscape"):
+        resp = client.get(f"/api/analyses/{aid}/layers/{layer}.png")
+        assert resp.status_code == 200, layer
+    # click on the centre of a true nucleus
+    rr, cc = np.nonzero(s.labels == 1)
+    obj = client.get(f"/api/analyses/{aid}/objects/at",
+                     params={"row": int(rr.mean()), "col": int(cc.mean())}).json()
+    assert obj["label"] > 0
+    assert abs(obj["area_px"] - rr.size) / rr.size < 0.25
+    assert len(obj["polygon"]) > 8
+    assert client.get(f"/api/analyses/{aid}/objects/at", params={"row": 0, "col": 0}).json() == {
+        "label": 0}
+    assert client.get(f"/api/analyses/{aid}/objects/at",
+                      params={"row": 999, "col": 0}).status_code == 422
+
+
+def test_segmentation_validation(client):
+    image_id, _ = synthetic_upload(client)
+    url = f"/api/images/{image_id}/segmentations"
+    assert client.post(url, json={"method": "magic"}).status_code == 422
+    r = client.post(url, json={"params": {"segmentation": {"landscape": "x"}}})
+    assert r.status_code == 422 and "landscape" in r.json()["detail"]
+
+
+def test_object_lookup_needs_segmentation(client):
+    image_id, _ = synthetic_upload(client)
+    aid = client.post(f"/api/images/{image_id}/detections", json={}).json()["id"]
+    assert client.get(f"/api/analyses/{aid}/objects/at",
+                      params={"row": 1, "col": 1}).status_code == 404

@@ -12,20 +12,28 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import type { DetectionParamInfo, DetectionParams, DetectionResult, PreprocessParams } from '../api'
+import type {
+  Calibration,
+  ClassicalParams,
+  DetectionParams,
+  MethodInfo,
+  NucleusInfo,
+  PreprocessParams,
+  SegmentationParams,
+  SegmentationResult,
+} from '../api'
 
 interface Props {
-  info: DetectionParamInfo
-  preprocess: PreprocessParams
-  detection: DetectionParams
-  onPreprocess: (p: PreprocessParams) => void
-  onDetection: (p: DetectionParams) => void
+  method: MethodInfo
+  params: ClassicalParams
+  onChange: (p: ClassicalParams) => void
   onRun: () => void
   onReset: () => void
   running: boolean
-  result: DetectionResult | null
+  result: SegmentationResult | null
   error: string | null
-  calibrated: boolean
+  calibration: Calibration
+  nucleus: NucleusInfo | null
 }
 
 function Section({ n, title }: { n: number; title: string }) {
@@ -41,20 +49,24 @@ function Section({ n, title }: { n: number; title: string }) {
   )
 }
 
-export function DetectionPanel(props: Props) {
-  const { info, preprocess: pp, detection: dp, result } = props
-  const help = (k: string) => info.descriptions[k]
-  const setPP = (patch: Partial<PreprocessParams>) => props.onPreprocess({ ...pp, ...patch })
-  const setDP = (patch: Partial<DetectionParams>) => props.onDetection({ ...dp, ...patch })
+export function AnalysisPanel(props: Props) {
+  const { method, params, result, calibration: cal } = props
+  const { preprocess: pp, detection: dp, segmentation: sp } = params
+  const help = (k: string) => method.descriptions[k]
+  const setPP = (patch: Partial<PreprocessParams>) =>
+    props.onChange({ ...params, preprocess: { ...pp, ...patch } })
+  const setDP = (patch: Partial<DetectionParams>) =>
+    props.onChange({ ...params, detection: { ...dp, ...patch } })
+  const setSP = (patch: Partial<SegmentationParams>) =>
+    props.onChange({ ...params, segmentation: { ...sp, ...patch } })
   const num = (v: string | number, fallback: number) => (typeof v === 'number' ? v : fallback)
   const auto = ['otsu', 'li', 'triangle'].includes(dp.threshold_method)
 
   return (
     <Stack gap="sm" data-testid="detection-panel">
-      <Title order={5}>Nucleus detection</Title>
+      <Title order={5}>Nucleus segmentation</Title>
       <Text size="xs" c="dimmed">
-        Finds the foreground (nuclear pixels) and one seed per candidate nucleus. Hover a field
-        label for an explanation.
+        {method.description} Hover a field for an explanation.
       </Text>
 
       <Section n={1} title="Preprocessing" />
@@ -229,9 +241,45 @@ export function DetectionPanel(props: Props) {
         />
       </Group>
 
+      <Section n={4} title="Segmentation (watershed)" />
+      <SegmentedControl
+        size="xs"
+        value={sp.landscape}
+        onChange={(v) => setSP({ landscape: v as SegmentationParams['landscape'] })}
+        data={[
+          { value: 'distance', label: 'Split by shape' },
+          { value: 'intensity', label: 'Split by intensity' },
+        ]}
+        title={help('landscape')}
+      />
+      <Group grow>
+        <NumberInput
+          size="xs"
+          label="Compactness"
+          title={help('compactness')}
+          min={0}
+          max={100}
+          step={0.01}
+          decimalScale={3}
+          value={sp.compactness}
+          onChange={(v) => setSP({ compactness: num(v, sp.compactness) })}
+        />
+        <NumberInput
+          size="xs"
+          label="Intensity smoothing σ"
+          title={help('intensity_smoothing')}
+          min={0}
+          max={10}
+          step={0.5}
+          disabled={sp.landscape !== 'intensity'}
+          value={sp.intensity_smoothing}
+          onChange={(v) => setSP({ intensity_smoothing: num(v, sp.intensity_smoothing) })}
+        />
+      </Group>
+
       <Group grow mt="xs">
-        <Button onClick={props.onRun} loading={props.running} data-testid="run-detection">
-          Run detection
+        <Button onClick={props.onRun} loading={props.running} data-testid="run-analysis">
+          Run segmentation
         </Button>
         <Button variant="default" onClick={props.onReset}>
           Reset defaults
@@ -239,36 +287,32 @@ export function DetectionPanel(props: Props) {
       </Group>
 
       {props.error && (
-        <Alert color="red" p="xs" data-testid="detection-error">
+        <Alert color="red" p="xs" data-testid="analysis-error">
           <Text size="xs">{props.error}</Text>
         </Alert>
       )}
 
       {result && (
-        <Stack gap={6} data-testid="detection-results">
+        <Stack gap={6} data-testid="analysis-results">
           <Divider />
           <Title order={6}>Result</Title>
           <Table withRowBorders={false} verticalSpacing={2} fz="sm">
             <Table.Tbody>
               <Table.Tr>
-                <Table.Td c="dimmed">Candidate nuclei (seeds)</Table.Td>
-                <Table.Td fw={700} data-testid="n-seeds">
-                  {result.results.n_seeds}
+                <Table.Td c="dimmed">Segmented nuclei</Table.Td>
+                <Table.Td fw={700} data-testid="n-objects">
+                  {result.results.n_objects}
                 </Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Td c="dimmed">Foreground objects</Table.Td>
-                <Table.Td>{result.results.n_components}</Table.Td>
+                <Table.Td c="dimmed">Touching image border</Table.Td>
+                <Table.Td>{result.results.border_labels.length}</Table.Td>
               </Table.Tr>
               <Table.Tr>
                 <Table.Td c="dimmed">Threshold</Table.Td>
                 <Table.Td>
                   {result.results.threshold === null ? 'local (varies)' : result.results.threshold.toFixed(1)}
                 </Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td c="dimmed">Foreground area</Table.Td>
-                <Table.Td>{(result.results.foreground_fraction * 100).toFixed(1)}%</Table.Td>
               </Table.Tr>
             </Table.Tbody>
           </Table>
@@ -278,11 +322,29 @@ export function DetectionPanel(props: Props) {
             </Alert>
           ))}
           <Text size="xs" c="dimmed">
-            This is detection only: seeds mark candidate nuclei, but touching nuclei are not yet
-            divided into separate regions (segmentation, Phase 3). Counts are candidates, not
-            validated nucleus numbers.
-            {!props.calibrated && ' Distances and areas are in pixels.'}
+            Click a nucleus in the viewer to inspect it. These regions have not been checked against
+            ground truth for this image; review them visually, especially where nuclei touch.
           </Text>
+          {props.nucleus && props.nucleus.label > 0 && (
+            <Alert color="gray" variant="outline" p="xs" data-testid="nucleus-info">
+              <Text size="sm" fw={700}>
+                Nucleus #{props.nucleus.label}
+              </Text>
+              <Text size="xs">
+                Area: {props.nucleus.area_px} px
+                {cal.is_calibrated &&
+                  ` (${(props.nucleus.area_px! * cal.pixel_size_x! * cal.pixel_size_y!).toFixed(1)} µm²)`}
+              </Text>
+              <Text size="xs">
+                Centroid: x {props.nucleus.centroid![1].toFixed(1)}, y {props.nucleus.centroid![0].toFixed(1)} px
+              </Text>
+              {props.nucleus.touches_border && (
+                <Text size="xs" c="yellow.4">
+                  Touches the image border: shape is incomplete.
+                </Text>
+              )}
+            </Alert>
+          )}
         </Stack>
       )}
     </Stack>

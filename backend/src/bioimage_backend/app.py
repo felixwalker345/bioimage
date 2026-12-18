@@ -6,6 +6,8 @@ Run with:  uv run uvicorn bioimage_backend.app:app --reload
 from __future__ import annotations
 
 import os
+
+import numpy as np
 from pathlib import Path
 from typing import Literal
 
@@ -16,12 +18,20 @@ from fastapi.responses import Response
 import bioimage_engine
 from bioimage_engine.display import display_window, encode_png, to_display_uint8
 from bioimage_engine.io import ImageLoadError
-from bioimage_engine.overlay import mask_overlay_rgba
+from bioimage_engine.methods import METHODS
+from bioimage_engine.overlay import labels_overlay_rgba, mask_overlay_rgba
+from pydantic import ValidationError
+from skimage import measure
 
-from .analyses import AnalysisNotFound, AnalysisStore, DetectionRequest
+from .analyses import (
+    AnalysisNotFound,
+    AnalysisStore,
+    DetectionRequest,
+    SegmentationRequest,
+)
 from .storage import ImageNotFound, ImageStore
 
-LAYERS = ("processed", "seed_map", "background", "mask")
+LAYERS = ("processed", "seed_map", "background", "landscape", "mask", "labels", "outlines")
 
 
 def png_response(png: bytes, headers: dict[str, str] | None = None) -> Response:
@@ -142,6 +152,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             raise HTTPException(404, "Analysis not found.") from None
         return {**manifest, "seeds": seeds}
 
+    @app.get("/api/analyses/{analysis_id}/layers/{layer}.png")
     @app.get("/api/detections/{analysis_id}/layers/{layer}.png")
     def detection_layer(analysis_id: str, layer: str,
                         mode: Literal["percentile", "full-range"] = "percentile"):
@@ -151,10 +162,14 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             arrays = analyses.arrays(analysis_id)
         except AnalysisNotFound:
             raise HTTPException(404, "Analysis not found.") from None
-        if layer not in arrays:
+        source = "labels" if layer in ("labels", "outlines") else layer
+        if source not in arrays:
             raise HTTPException(404, f"This analysis has no '{layer}' layer.")
         if layer == "mask":
             return png_response(encode_png(mask_overlay_rgba(arrays["mask"])))
+        if layer in ("labels", "outlines"):
+            return png_response(encode_png(
+                labels_overlay_rgba(arrays["labels"], outlines_only=layer == "outlines")))
         data = arrays[layer]
         window = display_window(data, mode)
         return png_response(
@@ -162,6 +177,57 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             {"X-Display-Low": repr(window.low), "X-Display-High": repr(window.high),
              "Access-Control-Expose-Headers": "X-Display-Low, X-Display-High"},
         )
+
+    @app.get("/api/methods")
+    def list_methods():
+        return [
+            {"name": m.name, "title": m.title, "description": m.description,
+             "defaults": m.Params().model_dump(), "schema": m.Params.model_json_schema()}
+            for m in METHODS.values()
+        ]
+
+    @app.post("/api/images/{image_id}/segmentations", status_code=201)
+    def run_segmentation(image_id: str, req: SegmentationRequest):
+        get_or_404(image_id)
+        try:
+            return analyses.run_segmentation(image_id, req)
+        except ValidationError as exc:
+            msg = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+            raise HTTPException(422, msg) from None
+        except (IndexError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get("/api/analyses/{analysis_id}/objects/at")
+    def object_at(analysis_id: str, row: int = Query(..., ge=0), col: int = Query(..., ge=0)):
+        """The nucleus under a pixel, with its outline as a polygon in image coordinates."""
+        try:
+            arrays = analyses.arrays(analysis_id)
+        except AnalysisNotFound:
+            raise HTTPException(404, "Analysis not found.") from None
+        if "labels" not in arrays:
+            raise HTTPException(404, "This analysis has no segmentation.")
+        labels = arrays["labels"]
+        if row >= labels.shape[0] or col >= labels.shape[1]:
+            raise HTTPException(422, "Pixel outside the image.")
+        label = int(labels[row, col])
+        if label == 0:
+            return {"label": 0}
+        rr, cc = np.nonzero(labels == label)
+        r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
+        crop = np.pad(labels[r0:r1, c0:c1] == label, 1)
+        contour = max(measure.find_contours(crop.astype(float), 0.5), key=len)
+        # find_contours gives pixel-centre coordinates in the padded crop
+        polygon = [[float(r + r0 - 1), float(c + c0 - 1)] for r, c in contour[::1]]
+        return {
+            "label": label,
+            "area_px": int(rr.size),
+            "centroid": [float(rr.mean()), float(cc.mean())],
+            "bbox": [int(r0), int(c0), int(r1), int(c1)],
+            "touches_border": bool(
+                r0 == 0 or c0 == 0 or r1 == labels.shape[0] or c1 == labels.shape[1]
+            ),
+            "polygon": polygon,
+        }
 
     return app
 

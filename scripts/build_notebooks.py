@@ -163,6 +163,130 @@ print("✓ within one bin of the brute-force answer")"""),
 * scikit-image user guide, "Thresholding" and "Watershed segmentation"."""),
 ]
 
+NB02 = [
+    md("""# 02 · Watershed segmentation and how to score it
+
+**Goal:** understand how BioImage turns seeds into one region per nucleus, and how we measure whether those regions are right.
+
+**Data:** all images here are **synthetic** (`bioimage_engine.synthetic`), so the true regions are known exactly. Real-data performance is measured in Phase 5.
+
+Concepts: distance transform as a landscape · marker-controlled watershed · intersection over union (IoU) · matching, precision, recall, F1 · average precision over IoU thresholds · split and merge errors."""),
+    code("""import numpy as np
+import matplotlib.pyplot as plt
+from scipy import ndimage as ndi
+from skimage.draw import disk
+from skimage.segmentation import watershed
+
+from bioimage_engine.synthetic import make_nuclei_image
+from bioimage_engine.methods import get_method, ClassicalWatershedParams
+from bioimage_engine.segmentation import SegmentationParams
+from bioimage_engine.detection import DetectionParams
+from bioimage_engine.evaluate import iou_matrix, score_segmentation, average_precision
+from bioimage_engine.overlay import labels_overlay_rgba
+
+plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})"""),
+    md("""## 1. Two touching nuclei, one blob
+
+Thresholding gives a mask in which two touching nuclei are a single connected component. The distance transform has two peaks, one per nucleus, joined by a lower saddle at the neck."""),
+    code("""mask = np.zeros((60, 100), bool)
+for cx in (35, 60):
+    rr, cc = disk((30, cx), 14); mask[rr, cc] = True
+dist = ndi.distance_transform_edt(mask)
+
+fig, ax = plt.subplots(1, 3, figsize=(13, 3.2))
+ax[0].imshow(mask); ax[0].set_title("mask: 1 connected component")
+ax[1].imshow(dist, cmap="magma"); ax[1].set_title("distance transform")
+ax[2].plot(dist[30]); ax[2].set_title("profile along the middle row"); ax[2].set_xlabel("x (px)")
+ax[2].set_ylabel("distance to background")
+for a in ax[:2]: a.axis("off")
+plt.tight_layout()"""),
+    md("""## 2. Flooding from markers
+
+Turn the distance map upside down (`-dist`): peaks become basins. Put one **marker** in each basin (our seeds) and let water rise. Each pixel is assigned to the marker whose water reaches it first; where two floods meet, a boundary forms. Because flooding is restricted to the mask, the background stays background.
+
+This is the **marker-controlled watershed** (Beucher & Meyer 1993). Without markers, every tiny local minimum would start its own region, which is why the classical (marker-free) watershed over-segments noisy images."""),
+    code("""markers = np.zeros_like(mask, dtype=int)
+markers[30, 35], markers[30, 60] = 1, 2
+labels = watershed(-dist, markers, mask=mask)
+
+no_markers = watershed(-dist + np.random.default_rng(0).normal(0, 0.3, dist.shape), mask=mask)
+fig, ax = plt.subplots(1, 2, figsize=(9, 3))
+ax[0].imshow(labels_overlay_rgba(labels)); ax[0].set_title("2 markers -> 2 regions")
+ax[1].imshow(labels_overlay_rgba(no_markers)); ax[1].set_title(f"no markers, slight noise -> {no_markers.max()} regions")
+for a in ax: a.axis("off")
+plt.tight_layout()"""),
+    md("""## 3. Scoring a segmentation: IoU
+
+For a predicted region *P* and a true region *T*:
+
+$$\\mathrm{IoU}(P, T) = \\frac{|P \\cap T|}{|P \\cup T|}$$
+
+IoU is 1 for a perfect match and 0 for no overlap. (The **Dice** coefficient, $2|P\\cap T|/(|P|+|T|)$, ranks the same way: Dice = 2·IoU/(1+IoU).)
+
+A predicted object **matches** a true object when IoU > *t*. For *t* ≥ 0.5 a match is necessarily unique. Matches are true positives (TP); unmatched predictions are false positives (FP); unmatched true objects are false negatives (FN). Then precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN).
+
+The 2018 Data Science Bowl scored TP/(TP+FP+FN), averaged over *t* = 0.50, 0.55, …, 0.95 (Caicedo et al. 2019). Raising *t* demands increasingly exact boundaries."""),
+    code("""s = make_nuclei_image((512, 640), 60, seed=1)
+method = get_method("classical-watershed")
+res = method.run(s.image, ClassicalWatershedParams())
+sc = score_segmentation(res.labels, s.labels, 0.5)
+print(f"true={sc.n_true} predicted={sc.n_pred} TP={sc.tp} FP={sc.fp} FN={sc.fn}")
+print(f"precision={sc.precision:.3f} recall={sc.recall:.3f} F1={sc.f1:.3f} mean matched IoU={sc.mean_matched_iou:.3f}")
+print(f"splits={sc.splits} merges={sc.merges}   AP(0.5:0.95)={average_precision(res.labels, s.labels):.3f}")
+
+ts = np.arange(0.5, 1.0, 0.05)
+aps = [score_segmentation(res.labels, s.labels, t).dsb_ap for t in ts]
+plt.figure(figsize=(5, 3)); plt.plot(ts, aps, "o-")
+plt.xlabel("IoU threshold t"); plt.ylabel("TP / (TP+FP+FN)"); plt.ylim(0, 1.02)
+plt.title("Score falls as boundaries must be more exact"); plt.tight_layout()"""),
+    md("""### Why does the score fall above IoU ≈ 0.85?
+
+Our ground truth is the ellipse *before* optical blurring; the image (and so the threshold) sees a blurred version, so boundaries are off by about a pixel. For a nucleus of radius 10 px, a 1-px boundary error already costs about 20 % IoU. Small objects are punished hardest. Keep this in mind when comparing methods: high-threshold scores depend on how the annotators drew boundaries as much as on the algorithm."""),
+    code("""iou = iou_matrix(res.labels, s.labels)
+best = iou.max(axis=1)
+worst = np.argsort(best)[:4] + 1  # true labels with the poorest best match
+fig, ax = plt.subplots(1, 4, figsize=(13, 3.2))
+for a, lab in zip(ax, worst):
+    rr, cc = np.nonzero(s.labels == lab)
+    r0, r1, c0, c1 = max(rr.min()-15, 0), rr.max()+15, max(cc.min()-15, 0), cc.max()+15
+    a.imshow(s.image[r0:r1, c0:c1])
+    a.contour(s.labels[r0:r1, c0:c1] == lab, [0.5], colors="lime", linewidths=1)
+    a.contour(res.labels[r0:r1, c0:c1], levels=np.arange(0.5, res.labels.max()), colors="magenta", linewidths=0.6)
+    a.set_title(f"true #{lab}: best IoU {best[lab-1]:.2f}"); a.axis("off")
+fig.suptitle("Worst cases. Green = truth, magenta = predicted boundaries"); plt.tight_layout()"""),
+    md("""## 4. Shape or intensity landscape?
+
+`landscape="distance"` splits along the narrowest neck (shape). `landscape="intensity"` splits along the darkest valley. In these synthetic images overlapping nuclei have *no* dark gap (brightness adds up where they overlap), so intensity splitting should do worse here. On real images with a visible dark line between nuclei, it can do better."""),
+    code("""for landscape in ["distance", "intensity"]:
+    f1s, aps_ = [], []
+    for seed in range(3):
+        si = make_nuclei_image((512, 640), 60, seed=seed)
+        r = method.run(si.image, ClassicalWatershedParams(segmentation=SegmentationParams(landscape=landscape)))
+        f1s.append(score_segmentation(r.labels, si.labels).f1); aps_.append(average_precision(r.labels, si.labels))
+    print(f"{landscape:9s}  F1@0.5 = {np.mean(f1s):.3f}   AP = {np.mean(aps_):.3f}   (3 synthetic images)")"""),
+    md("""## Exercises
+
+1. **Write IoU yourself.** Complete `my_iou(a, b)` for two boolean masks. The cell checks it against `iou_matrix`.
+2. **Elongated nuclei.** Generate `make_nuclei_image(..., max_eccentricity_ratio=3.0)`. Do you get more *splits*? Which parameter reduces them, and what does it cost?
+3. **Compactness.** Try `SegmentationParams(compactness=0.01, 0.1, 1)`. Look at boundaries between touching nuclei with `labels_overlay_rgba`. What changes and why?
+4. **Interpretation.** A colleague reports "F1 = 0.98" for a method. What else do you need to know before you believe it means good boundaries? (Hint: section 3.)"""),
+    code("""def my_iou(a, b):
+    # Exercise 1: replace this line with your own implementation using & and | on
+    # boolean arrays (it currently borrows the engine's answer so the notebook runs).
+    return iou_matrix(b.astype(int), a.astype(int))[0, 0]
+
+a = s.labels == 5
+b = res.labels == res.labels[tuple(np.argwhere(a).mean(axis=0).astype(int))]
+assert abs(my_iou(a, b) - iou_matrix(b.astype(int), a.astype(int))[0, 0]) < 1e-12
+print(f"✓ my_iou = {my_iou(a, b):.3f}")"""),
+    md("""## References
+
+* Beucher S, Meyer F (1993) The morphological approach to segmentation: the watershed transformation. In *Mathematical Morphology in Image Processing*, Marcel Dekker, pp. 433–481.
+* Caicedo JC et al. (2019) Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl. *Nat Methods* 16:1247–1253.
+* Neubert P, Protzel P (2014) Compact watershed and preemptive SLIC. *ICPR 2014*, 996–1001.
+* scikit-image gallery: "Watershed segmentation"."""),
+]
+
 
 def build(name: str, cells: list) -> Path:
     nb = nbformat.v4.new_notebook(cells=cells)
@@ -175,4 +299,10 @@ def build(name: str, cells: list) -> Path:
 
 
 if __name__ == "__main__":
-    print("wrote", build("01_thresholding_and_seeds.ipynb", NB01))
+    import sys
+
+    wanted = sys.argv[1:] or ["01", "02"]
+    books = {"01": ("01_thresholding_and_seeds.ipynb", NB01),
+             "02": ("02_watershed_and_scoring.ipynb", NB02)}
+    for key in wanted:
+        print("wrote", build(*books[key]))

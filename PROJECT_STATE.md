@@ -3,12 +3,12 @@
 _Last updated: 2026-12-18_
 
 ## Current phase
-**Phase 2 — preprocessing and detection: complete.** Next: Phase 3 (marker-controlled watershed segmentation).
+**Phase 3 — segmentation: complete.** Next: Phase 4 (quantification: per-nucleus measurements, population statistics, CSV export).
 
 ## Application status
-A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user can set preprocessing (background subtraction, Gaussian/median denoising), choose a threshold method (Otsu, Li, triangle, local, manual), clean the mask, and detect one seed per candidate nucleus. The viewer overlays the foreground mask and seeds and can show the processed image, distance map and background. Every run stores a provenance manifest. Nuclei are not yet segmented into individual regions.
+A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline (or the raw mask), optional seed markers, and the processed image, distance map or background. Clicking a nucleus outlines it and shows its area (px, and µm² when calibrated), centroid and a border flag. Every run stores a provenance manifest, the label image and intermediates. No measurement table or export yet.
 
-Verified 2026-12-18: 66 Python tests pass, 3 frontend unit tests pass, browser smoke test passes against live servers (finds 59 seeds for 60 synthetic nuclei), learning notebook 01 executes.
+Verified 2026-12-18: 86 Python tests pass, 3 frontend unit tests pass, browser smoke test passes against live servers (59 regions for 60 synthetic nuclei; click-to-inspect works), notebooks 01 and 02 execute.
 
 ## Completed
 - Phase 0: research, critical review, architecture (`docs/PHASE0_SPECIFICATION.md`).
@@ -20,6 +20,10 @@ Verified 2026-12-18: 66 Python tests pass, 3 frontend unit tests pass, browser s
 - Phase 2 backend: `POST /api/images/{id}/detections`, `GET /api/detections/{id}`, layer PNGs, `GET /api/detection-params` (defaults + schema descriptions). Runs stored in `workspace/analyses/<id>/` (manifest.json + arrays.npz).
 - Phase 2 frontend: Analysis tab with parameter panel and help text, results and warnings, layer switching, mask overlay with opacity, seed markers.
 - Learning notebook `notebooks/01_thresholding_and_seeds.ipynb` (built by `scripts/build_notebooks.py`).
+- Phase 3 engine: `segmentation` (marker-controlled watershed on distance or intensity landscape, compactness, border flags), `methods` (registry + `SegmentationMethod` protocol, `classical-watershed`), `evaluate` object metrics (IoU matrix, TP/FP/FN at IoU > t, F1, DSB AP 0.5:0.95, splits/merges), `overlay.labels_overlay_rgba`.
+- Phase 3 backend: `GET /api/methods`, `POST /api/images/{id}/segmentations`, generic `/api/analyses/{id}/layers/*.png` (labels, outlines, landscape…), `GET /api/analyses/{id}/objects/at`.
+- Phase 3 frontend: Analysis panel with watershed section, overlay modes, click-to-inspect with highlighted outline.
+- Learning notebook `notebooks/02_watershed_and_scoring.ipynb`.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
 ## Decisions
@@ -43,11 +47,13 @@ Verified 2026-12-18: 66 Python tests pass, 3 frontend unit tests pass, browser s
 - No UI yet for entering a calibration manually (engine function `with_calibration` exists).
 - Duplicate uploads of the same file are stored twice.
 - Morphological-opening background is inaccurate within ~2 radii of the image border (documented).
-- Detection results are cleared when the plane changes; there is no list of past runs in the UI yet (they are stored on disk).
+- Analysis results are cleared when the plane changes; there is no list of past runs in the UI yet (they are stored on disk).
+- Phase 3 acceptance on synthetic data: F1@0.5 ≥ 0.98 and mean matched IoU ≈ 0.93, but only 93–97 % of matched nuclei (not all) reach IoU ≥ 0.8; the shortfall is touching pairs with misplaced boundaries and occasional merges.
+- `POST /api/images/{id}/detections` (Phase 2) is kept for API use; the UI now uses segmentations.
 - Dim nuclei below the global threshold are missed (visible in notebook 01); the local method or a lower threshold scale helps.
 - Whole image is held in memory; very large images (> few GB) are not supported.
 
 ## Immediate next actions
-1. Phase 3: `segmentation` module (marker-controlled watershed on the distance map or intensity, restricted to the mask), method registry with a common `SegmentationResult`, label overlay with outlines, click-to-select nucleus.
-2. Notebook 02: distance transform and watershed.
-3. Start Phase 5 dataset download script early (BBBC039) so the watershed can be checked against real annotations as soon as it exists.
+1. Phase 4: `measure` module (area, perimeter, centroid, bbox, axes, eccentricity, aspect ratio, solidity, extent, circularity; intensity mean/integrated/SD on the raw plane; units), population summaries, border/QC flags per nucleus; API + measurement table, histograms (Plotly), CSV export with manifest.
+2. Validate measurement formulas on synthetic discs/ellipses of known geometry (including perimeter bias).
+3. Phase 5: BBBC039 download script and benchmark runner (hosts already allowed).

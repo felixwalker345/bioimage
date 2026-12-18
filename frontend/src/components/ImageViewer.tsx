@@ -13,6 +13,10 @@ interface Props {
   overlayOpacity?: number
   /** Points to mark, as [row, col] in image pixels (e.g. detection seeds). */
   points?: [number, number][] | null
+  /** Outline to highlight, as [row, col] vertices in pixel-centre coordinates. */
+  highlight?: [number, number][] | null
+  /** Called with integer pixel coordinates when the user clicks without dragging. */
+  onPixelClick?: (row: number, col: number) => void
 }
 
 /**
@@ -28,6 +32,8 @@ export function ImageViewer({
   overlaySrc,
   overlayOpacity = 1,
   points,
+  highlight,
+  onPixelClick,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<Viewport>({ x: 0, y: 0, scale: 1 })
@@ -73,9 +79,15 @@ export function ImageViewer({
     const d = drag.current
     if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
   }
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current
     drag.current = null
     setDragging(false)
+    if (d && onPixelClick && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) {
+      const r = boxRef.current!.getBoundingClientRect()
+      const p = screenToImage(view, e.clientX - r.left, e.clientY - r.top)
+      if (p.u >= 0 && p.v >= 0 && p.u < width && p.v < height) onPixelClick(Math.floor(p.v), Math.floor(p.u))
+    }
   }
 
   const zoomCentre = (factor: number) => {
@@ -143,6 +155,22 @@ export function ImageViewer({
               draggable={false}
               style={{ position: 'absolute', inset: 0, width, height, opacity: overlayOpacity }}
             />
+          )}
+          {highlight && highlight.length > 2 && (
+            <svg
+              data-testid="highlight"
+              width={width}
+              height={height}
+              viewBox={`0 0 ${width} ${height}`}
+              style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
+            >
+              <polygon
+                points={highlight.map(([r, c]) => `${c + 0.5},${r + 0.5}`).join(' ')}
+                fill="rgba(255,255,255,0.15)"
+                stroke="#fff"
+                strokeWidth={2.5 / view.scale}
+              />
+            </svg>
           )}
           {points && points.length > 0 && (
             <svg

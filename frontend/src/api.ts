@@ -171,6 +171,97 @@ export async function runDetection(imageId: string, req: DetectionRequest): Prom
   return (await check(res)).json()
 }
 
-export function layerUrl(analysisId: string, layer: DetectionLayer): string {
-  return `/api/detections/${analysisId}/layers/${layer}.png`
+export function layerUrl(analysisId: string, layer: AnalysisLayer): string {
+  return `/api/analyses/${analysisId}/layers/${layer}.png`
+}
+
+// ---------------------------------------------------------------- segmentation (Phase 3)
+
+export interface SegmentationParams {
+  landscape: 'distance' | 'intensity'
+  compactness: number
+  intensity_smoothing: number
+}
+
+export interface ClassicalParams {
+  preprocess: PreprocessParams
+  detection: DetectionParams
+  segmentation: SegmentationParams
+}
+
+export interface MethodInfo {
+  name: string
+  title: string
+  description: string
+  defaults: ClassicalParams
+  descriptions: Record<string, string>
+}
+
+export interface SegmentationResult {
+  id: string
+  kind: 'segmentation'
+  created_at: string
+  inputs: Record<string, unknown>
+  params: ClassicalParams & { method: string }
+  results: {
+    n_objects: number
+    n_seeds: number
+    threshold: number | null
+    border_labels: number[]
+    warnings: string[]
+  }
+  software: Record<string, string>
+  seeds: [number, number][]
+}
+
+export type AnalysisLayer = DetectionLayer | 'landscape' | 'labels' | 'outlines'
+
+export interface NucleusInfo {
+  label: number
+  area_px?: number
+  centroid?: [number, number]
+  bbox?: [number, number, number, number]
+  touches_border?: boolean
+  polygon?: [number, number][]
+}
+
+function schemaDescriptions(schema: { $defs?: object; properties?: object }): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const def of [schema, ...(Object.values(schema.$defs ?? {}) as object[])] as { properties?: object }[]) {
+    for (const [k, v] of Object.entries(def.properties ?? {})) {
+      const d = (v as { description?: string }).description
+      if (d) out[k] = d
+    }
+  }
+  return out
+}
+
+export async function getMethods(): Promise<MethodInfo[]> {
+  const body = await (await check(await fetch('/api/methods'))).json()
+  return body.map((m: MethodInfo & { schema: object }) => ({
+    name: m.name,
+    title: m.title,
+    description: m.description,
+    defaults: m.defaults,
+    descriptions: schemaDescriptions(m.schema),
+  }))
+}
+
+export async function runSegmentation(
+  imageId: string,
+  plane: { channel: number; z: number; t: number },
+  method: string,
+  params: ClassicalParams,
+): Promise<SegmentationResult> {
+  const res = await fetch(`/api/images/${imageId}/segmentations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plane, method, params }),
+  })
+  return (await check(res)).json()
+}
+
+export async function nucleusAt(analysisId: string, row: number, col: number): Promise<NucleusInfo> {
+  const q = new URLSearchParams({ row: String(row), col: String(col) })
+  return (await check(await fetch(`/api/analyses/${analysisId}/objects/at?${q}`))).json()
 }

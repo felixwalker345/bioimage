@@ -30,3 +30,16 @@ Detection scoring (`evaluate.score_detection`): a true nucleus is *hit* if it co
 | Same, opening background subtraction | 0.95–0.97 | 0 | 0 |
 | Same, local threshold (offset −50) | 0.97–1.00 | 0 | 0 |
 
+
+### Synthetic sanity checks (Phase 3, segmentation)
+`classical-watershed`, default parameters, 512×640 synthetic images with 60 nuclei (touching allowed), seeds 0–4. Ground truth = ellipses before blurring.
+
+| Metric | Value |
+|---|---|
+| F1 at IoU > 0.5 | 0.98–1.00 |
+| Mean IoU of matched nuclei | 0.93 |
+| Matched nuclei with IoU ≥ 0.8 | 93–97 % |
+| AP (DSB, IoU 0.5:0.95) | 0.82–0.86 |
+| Intensity landscape instead of distance (seeds 0–2) | F1 0.95, AP 0.73 (worse: synthetic overlaps have no dark gap) |
+
+Interpretation: on clean synthetic data, detection-level performance is high, and boundary accuracy is limited mostly by blur (~1 px boundary offset). These numbers are not evidence of performance on real images.

@@ -41,3 +41,18 @@
 
 **Try it**
 - In the app, open the synthetic OME-TIFF, run detection, then switch the image layer to "Distance map" and find the pair of touching nuclei that received a single seed. Lower "Min. seed distance" and run again.
+
+## 2026-12-18 — Phase 3: separating touching nuclei
+**Notebook:** `notebooks/02_watershed_and_scoring.ipynb` (exercise 1: write IoU yourself).
+
+**Concepts introduced**
+- **Watershed.** Treat an image as a landscape and flood it from markers; boundaries form where floods meet. Markers (our seeds) prevent the over-segmentation of marker-free watershed.
+- **Choice of landscape.** Negated distance transform splits at narrow necks (shape); negated intensity splits along dark valleys.
+- **Segmentation vs detection.** Detection finds *where*; segmentation decides *which pixels*. Good detection (F1 ≈ 1) can coexist with imperfect boundaries (AP ≈ 0.85).
+- **IoU, Dice, matching.** Objects match when IoU > t; precision, recall, F1 at t; the DSB average over t = 0.5–0.95 rewards boundary accuracy.
+- **Split and merge errors.** The two characteristic watershed failures.
+- **Why small objects score badly at high IoU.** A 1-px boundary offset on a 10-px-radius nucleus costs ~20 % IoU.
+- **Software design: a common method interface.** Every method returns a label image, so Cellpose or StarDist can be added later without changing the UI.
+
+**Try it**
+- In the app, set Overlay to "Outlines", find a merged pair (one outline round two nuclei), click it, then reduce "Min. seed distance" or try "Split by intensity" and compare.

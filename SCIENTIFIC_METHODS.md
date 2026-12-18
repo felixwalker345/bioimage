@@ -34,6 +34,19 @@ Synthetic sanity checks (not real-data performance): with default settings, seed
 
 **Detection limitations:** dim nuclei below a global threshold are missed; a `min_seed_distance` larger than the spacing of touching nuclei merges them; elongated or lobed nuclei can produce two distance maxima (over-splitting); the counts are candidates, not validated nucleus numbers.
 
+## Segmentation (implemented, Phase 3)
+**Marker-controlled watershed** (Beucher & Meyer 1993; scikit-image `watershed`). Markers: the detection seeds, label i at seed i. Landscape: −EDT(mask) (`distance`, default) or −Gaussian(processed, σ) (`intensity`). Flooding is restricted to the foreground mask, so segmentation only divides detected foreground, never adds to it. `compactness` > 0 gives the compact watershed (Neubert & Protzel 2014).
+
+Output contract for every method: int32 label image, 0 = background, 1..N = nuclei; plus seeds, intermediates and warnings. Regions touching the image edge are listed (`border_labels`) and flagged, not removed. Regions smaller than `min_area` after splitting trigger a warning (possible over-split fragments).
+
+**Limitations:** boundaries between touching nuclei follow the narrowest neck (distance) or darkest valley (intensity) and can be misplaced when neither exists; one seed in two nuclei gives a merged region; boundaries are ~1 px outside the true edge on blurred images, which strongly reduces IoU for small nuclei.
+
+## Evaluation metrics (implemented, Phase 3)
+- IoU(P,T) = |P∩T| / |P∪T|, computed for all pairs from the pixel-overlap contingency table.
+- Match: IoU > t (strict); for t ≥ 0.5 matches are unique. TP = matches, FP = unmatched predictions, FN = unmatched truths. Precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN).
+- DSB 2018 score at t: TP/(TP+FP+FN); AP = mean over t = 0.50, 0.55, …, 0.95 (Caicedo et al. 2019).
+- Split: a true object overlapped (IoU ≥ 0.1) by ≥ 2 predictions. Merge: a prediction overlapping ≥ 2 true objects.
+
 ## Planned classical pipeline
 1. Preprocessing: float conversion, optional background subtraction, Gaussian or median denoising.
 2. Foreground: Otsu / Li / local threshold; morphological clean-up; minimum size.

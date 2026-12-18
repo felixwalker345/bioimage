@@ -16,3 +16,10 @@
 - Frontend: Analysis tab with parameter controls and help text; result summary and warnings; mask overlay, seed markers, processed/distance/background layers.
 - Learning notebook 01 (thresholding and seeds) and its build script.
 - Tests: 66 Python, 3 frontend unit, extended browser smoke test.
+
+## 2026-12-18 — Phase 3
+- Engine: `segmentation` (marker-controlled watershed, distance/intensity landscapes, compactness, border flags), `methods` registry with `classical-watershed`, object-level evaluation (IoU matrix, F1, DSB AP, splits/merges), label overlays.
+- Backend: methods listing, segmentation runs validated per method, generic analysis layers, nucleus lookup with outline polygon.
+- Frontend: segmentation panel, overlay modes (nuclei/outlines/mask), opacity, seeds toggle, click-to-inspect with highlighted outline and area in px/µm².
+- Learning notebook 02 (watershed and scoring).
+- Tests: 86 Python, 3 frontend unit, extended browser smoke test.

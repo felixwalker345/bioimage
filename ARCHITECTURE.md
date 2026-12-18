@@ -1,6 +1,6 @@
 # Architecture
 
-_Status: Phases 1–2 implemented (io, display, synthetic, preprocess, detection, evaluate, provenance, overlay; upload/display/detection API; viewer with overlays). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phases 1–3 implemented (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
 1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `synthetic`, `provenance`.
@@ -43,4 +43,7 @@ See spec §6.
 | GET | `/api/detection-params` | Default detection request + JSON Schema (descriptions used as UI help) |
 | POST | `/api/images/{id}/detections` | Body `{plane, preprocess, detection}`; 201 with manifest + seeds; 422 on invalid params |
 | GET | `/api/detections/{id}` | Stored manifest + seeds |
-| GET | `/api/detections/{id}/layers/{processed,seed_map,background,mask}.png` | Display renderings; `mask` is an RGBA overlay |
+| GET | `/api/analyses/{id}/layers/{processed,seed_map,background,landscape,mask,labels,outlines}.png` | Display renderings; mask/labels/outlines are RGBA overlays (also served under `/api/detections/...`) |
+| GET | `/api/methods` | Registered segmentation methods: name, title, description, defaults, JSON Schema |
+| POST | `/api/images/{id}/segmentations` | Body `{plane, method, params}`; params validated against the method's model; 201 with manifest + seeds |
+| GET | `/api/analyses/{id}/objects/at?row&col` | Nucleus under a pixel: label, area, centroid, bbox, border flag, outline polygon |

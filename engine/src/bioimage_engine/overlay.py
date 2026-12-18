@@ -16,3 +16,33 @@ def mask_overlay_rgba(mask: np.ndarray, color=(0, 220, 255), fill_alpha=70,
     out[mask, 3] = fill_alpha
     out[edge, 3] = edge_alpha
     return out
+
+
+def label_colors(n: int, seed: int = 0) -> np.ndarray:
+    """Distinct-looking RGB colours for labels 1..n (row 0 is unused background).
+
+    Hues are spread by the golden ratio so neighbouring label numbers differ strongly.
+    """
+    import colorsys
+
+    out = np.zeros((n + 1, 3), np.uint8)
+    for i in range(1, n + 1):
+        h = (seed * 0.1 + i * 0.618033988749895) % 1.0
+        out[i] = [round(255 * c) for c in colorsys.hsv_to_rgb(h, 0.75, 1.0)]
+    return out
+
+
+def labels_overlay_rgba(labels: np.ndarray, fill_alpha=90, edge_alpha=255,
+                        outlines_only=False) -> np.ndarray:
+    """RGBA rendering of a label image: each nucleus its own colour, outlined."""
+    from skimage.segmentation import find_boundaries
+
+    colors = label_colors(int(labels.max()))
+    out = np.zeros((*labels.shape, 4), np.uint8)
+    fg = labels > 0
+    out[..., :3] = colors[labels]
+    if not outlines_only:
+        out[fg, 3] = fill_alpha
+    edges = find_boundaries(labels, mode="inner") & fg
+    out[edges, 3] = edge_alpha
+    return out

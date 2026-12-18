@@ -20,23 +20,23 @@ import {
 } from '@mantine/core'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  type ClassicalParams,
   type ContrastMode,
-  type DetectionLayer,
-  type DetectionParamInfo,
-  type DetectionParams,
-  type DetectionResult,
   type ImageRecord,
+  type MethodInfo,
+  type NucleusInfo,
   type PlaneSelection,
-  type PreprocessParams,
+  type SegmentationResult,
   deleteImage,
   displayUrl,
-  getDetectionParams,
+  getMethods,
   layerUrl,
   listImages,
-  runDetection,
+  nucleusAt,
+  runSegmentation,
   uploadImage,
 } from './api'
-import { DetectionPanel } from './components/DetectionPanel'
+import { AnalysisPanel } from './components/AnalysisPanel'
 import { ImageViewer } from './components/ImageViewer'
 import { MetadataPanel } from './components/MetadataPanel'
 
@@ -49,61 +49,6 @@ export default function App() {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
-
-  // Detection state (Phase 2)
-  const [paramInfo, setParamInfo] = useState<DetectionParamInfo | null>(null)
-  const [pp, setPP] = useState<PreprocessParams | null>(null)
-  const [dp, setDP] = useState<DetectionParams | null>(null)
-  const [detection, setDetection] = useState<DetectionResult | null>(null)
-  const [detecting, setDetecting] = useState(false)
-  const [detectError, setDetectError] = useState<string | null>(null)
-  const [baseLayer, setBaseLayer] = useState<'original' | Exclude<DetectionLayer, 'mask'>>('original')
-  const [showMask, setShowMask] = useState(true)
-  const [maskOpacity, setMaskOpacity] = useState(0.8)
-  const [showSeeds, setShowSeeds] = useState(true)
-  const [asideTab, setAsideTab] = useState<string | null>('analysis')
-
-  useEffect(() => {
-    getDetectionParams()
-      .then((info) => {
-        setParamInfo(info)
-        setPP(info.defaults.preprocess)
-        setDP(info.defaults.detection)
-      })
-      .catch(() => {
-        /* backend unreachable: reported by refresh() */
-      })
-  }, [])
-
-  const clearDetection = () => {
-    setDetection(null)
-    setDetectError(null)
-    setBaseLayer('original')
-  }
-
-  const changePlane = (patch: Partial<PlaneSelection>) => {
-    // A detection belongs to one plane; changing channel/z/t invalidates it.
-    if (patch.channel !== undefined || patch.z !== undefined || patch.t !== undefined) clearDetection()
-    setPlane((p) => ({ ...p, ...patch }))
-  }
-
-  const detect = async () => {
-    if (!selected || !pp || !dp) return
-    setDetecting(true)
-    setDetectError(null)
-    try {
-      const r = await runDetection(selected.id, {
-        plane: { channel: plane.channel, z: plane.z, t: plane.t },
-        preprocess: pp,
-        detection: dp,
-      })
-      setDetection(r)
-    } catch (e) {
-      setDetectError((e as Error).message)
-    } finally {
-      setDetecting(false)
-    }
-  }
 
   const selected = images.find((i) => i.id === selectedId) ?? null
 
@@ -119,8 +64,72 @@ export default function App() {
     void refresh()
   }, [refresh])
 
+  // Analysis state (Phases 2-3)
+  const [method, setMethod] = useState<MethodInfo | null>(null)
+  const [params, setParams] = useState<ClassicalParams | null>(null)
+  const [analysis, setAnalysis] = useState<SegmentationResult | null>(null)
+  const [running, setRunning] = useState(false)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [nucleus, setNucleus] = useState<NucleusInfo | null>(null)
+  const [baseLayer, setBaseLayer] = useState<'original' | 'processed' | 'seed_map' | 'background'>('original')
+  const [overlay, setOverlay] = useState<'labels' | 'outlines' | 'mask' | 'none'>('labels')
+  const [overlayOpacity, setOverlayOpacity] = useState(0.9)
+  const [showSeeds, setShowSeeds] = useState(false)
+  const [asideTab, setAsideTab] = useState<string | null>('analysis')
+
+  useEffect(() => {
+    getMethods()
+      .then((methods) => {
+        const m = methods.find((x) => x.name === 'classical-watershed') ?? methods[0]
+        setMethod(m)
+        setParams(m.defaults)
+      })
+      .catch(() => {
+        /* backend unreachable: reported by refresh() */
+      })
+  }, [])
+
+  const clearAnalysis = () => {
+    setAnalysis(null)
+    setAnalysisError(null)
+    setNucleus(null)
+    setBaseLayer('original')
+  }
+
+  const changePlane = (patch: Partial<PlaneSelection>) => {
+    // An analysis belongs to one plane; changing channel/z/t invalidates it.
+    if (patch.channel !== undefined || patch.z !== undefined || patch.t !== undefined) clearAnalysis()
+    setPlane((p) => ({ ...p, ...patch }))
+  }
+
+  const analyse = async () => {
+    if (!selected || !method || !params) return
+    setRunning(true)
+    setAnalysisError(null)
+    setNucleus(null)
+    try {
+      setAnalysis(
+        await runSegmentation(selected.id, { channel: plane.channel, z: plane.z, t: plane.t }, method.name, params),
+      )
+    } catch (e) {
+      setAnalysisError((e as Error).message)
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  const inspect = async (row: number, col: number) => {
+    if (!analysis) return
+    try {
+      const n = await nucleusAt(analysis.id, row, col)
+      setNucleus(n.label > 0 ? n : null)
+    } catch {
+      setNucleus(null)
+    }
+  }
+
   const select = (id: string) => {
-    clearDetection()
+    clearAnalysis()
     setSelectedId(id)
     setPlane((p) => ({ ...p, channel: 0, z: 0, t: 0 }))
   }
@@ -168,7 +177,7 @@ export default function App() {
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
-            Phase 2 · preprocessing and detection
+            Phase 3 · segmentation
           </Text>
         </Group>
       </AppShell.Header>
@@ -294,13 +303,12 @@ export default function App() {
                     ]}
                   />
                 </Stack>
-                {detection && (
+                {analysis && (
                   <>
                     <Stack gap={2}>
                       <Text size="xs">Image layer</Text>
                       <SegmentedControl
                         size="xs"
-                        data-testid="base-layer"
                         value={baseLayer}
                         onChange={(v) => setBaseLayer(v as typeof baseLayer)}
                         data={[
@@ -308,37 +316,45 @@ export default function App() {
                           { value: 'processed', label: 'Processed' },
                           {
                             value: 'seed_map',
-                            label: detection.params.detection.seed_source === 'distance' ? 'Distance map' : 'Seed map',
+                            label: analysis.params.detection.seed_source === 'distance' ? 'Distance map' : 'Seed map',
                           },
-                          ...(detection.params.preprocess.background === 'opening'
+                          ...(analysis.params.preprocess.background === 'opening'
                             ? [{ value: 'background', label: 'Background' }]
                             : []),
                         ]}
                       />
                     </Stack>
-                    <Stack gap={4}>
-                      <Switch
+                    <Stack gap={2}>
+                      <Text size="xs">Overlay</Text>
+                      <SegmentedControl
                         size="xs"
-                        label="Foreground mask"
-                        checked={showMask}
-                        onChange={(e) => setShowMask(e.currentTarget.checked)}
+                        value={overlay}
+                        onChange={(v) => setOverlay(v as typeof overlay)}
+                        data={[
+                          { value: 'labels', label: 'Nuclei' },
+                          { value: 'outlines', label: 'Outlines' },
+                          { value: 'mask', label: 'Mask' },
+                          { value: 'none', label: 'None' },
+                        ]}
                       />
+                    </Stack>
+                    <Stack gap={4}>
+                      <Text size="xs">Opacity</Text>
                       <Slider
                         size="xs"
-                        w={110}
+                        w={90}
                         min={0.1}
                         max={1}
                         step={0.05}
-                        value={maskOpacity}
-                        onChange={setMaskOpacity}
-                        disabled={!showMask}
+                        value={overlayOpacity}
+                        onChange={setOverlayOpacity}
                         label={null}
-                        aria-label="Mask opacity"
+                        aria-label="Overlay opacity"
                       />
                     </Stack>
                     <Switch
                       size="xs"
-                      label={`Seeds (${detection.results.n_seeds})`}
+                      label={`Seeds (${analysis.results.n_seeds})`}
                       checked={showSeeds}
                       onChange={(e) => setShowSeeds(e.currentTarget.checked)}
                     />
@@ -349,13 +365,15 @@ export default function App() {
                 <ImageViewer
                   key={selected.id}
                   src={
-                    detection && baseLayer !== 'original'
-                      ? layerUrl(detection.id, baseLayer)
+                    analysis && baseLayer !== 'original'
+                      ? layerUrl(analysis.id, baseLayer)
                       : displayUrl(selected.id, plane)
                   }
-                  overlaySrc={detection && showMask ? layerUrl(detection.id, 'mask') : null}
-                  overlayOpacity={maskOpacity}
-                  points={detection && showSeeds ? detection.seeds : null}
+                  overlaySrc={analysis && overlay !== 'none' ? layerUrl(analysis.id, overlay) : null}
+                  overlayOpacity={overlayOpacity}
+                  points={analysis && showSeeds ? analysis.seeds : null}
+                  highlight={nucleus?.polygon ?? null}
+                  onPixelClick={analysis ? inspect : undefined}
                   width={m.width}
                   height={m.height}
                   calibration={m.calibration}
@@ -384,22 +402,18 @@ export default function App() {
             </Tabs.List>
             <ScrollArea flex={1} pt="sm">
               <Tabs.Panel value="analysis" pb="lg">
-                {paramInfo && pp && dp ? (
-                  <DetectionPanel
-                    info={paramInfo}
-                    preprocess={pp}
-                    detection={dp}
-                    onPreprocess={setPP}
-                    onDetection={setDP}
-                    onRun={detect}
-                    onReset={() => {
-                      setPP(paramInfo.defaults.preprocess)
-                      setDP(paramInfo.defaults.detection)
-                    }}
-                    running={detecting}
-                    result={detection}
-                    error={detectError}
-                    calibrated={selected.metadata.calibration.is_calibrated}
+                {method && params ? (
+                  <AnalysisPanel
+                    method={method}
+                    params={params}
+                    onChange={setParams}
+                    onRun={analyse}
+                    onReset={() => setParams(method.defaults)}
+                    running={running}
+                    result={analysis}
+                    error={analysisError}
+                    calibration={selected.metadata.calibration}
+                    nucleus={nucleus}
                   />
                 ) : (
                   <Text size="sm" c="dimmed">
