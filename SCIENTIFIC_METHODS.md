@@ -11,6 +11,13 @@ _Status: planned methods (Phase 0). Each section is filled in with exact definit
 - **Quantification:** measurements of segmented objects.
 - **Interpretation:** biological meaning; left to the user, with stated caveats.
 
+## Image input (implemented, Phase 1)
+- Pixel values are kept exactly as stored (no rescaling or type conversion). Every image is held as a 5D array in OME order TCZYX.
+- **Calibration.** Micrometres per pixel are taken from OME-XML `PhysicalSizeX/Y` (with unit conversion from nm/mm) or ImageJ metadata (`unit` + `XResolution`, where resolution = pixels per unit so size = 1 / resolution). Values outside 0.001–100 µm are rejected as implausible. Generic TIFF resolution tags are ignored because they normally hold a print resolution (e.g. 72 dpi). PNG and JPEG carry no calibration.
+- **Unlabelled multipage TIFFs** are interpreted as z-stacks, with a visible warning.
+- **JPEG** is accepted with a warning: lossy compression changes intensities, so intensity measurements from JPEG are unreliable.
+- **Display.** The browser sees an 8-bit rendering: intensities in a window [low, high] are mapped linearly to 0–255 (`(I − low)/(high − low)`, clipped). Default window = 0.5th–99.5th percentile. This affects only what is seen, never measurements.
+
 ## Planned classical pipeline
 1. Preprocessing: float conversion, optional background subtraction, Gaussian or median denoising.
 2. Foreground: Otsu / Li / local threshold; morphological clean-up; minimum size.

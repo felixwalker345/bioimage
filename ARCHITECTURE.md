@@ -1,11 +1,11 @@
 # Architecture
 
-_Status: proposed (Phase 0). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phase 1 implemented (io, display, synthetic, upload/display API, viewer). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
 1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `synthetic`, `provenance`.
 2. **Backend** (FastAPI, `backend/`): file upload, display rendering, method listing, analysis runs, exports. Local filesystem storage under `workspace/`.
-3. **Frontend** (`frontend/`): viewer with zoom/pan and overlays, parameter panel, results table, charts. Technology pending decision D1.
+3. **Frontend** (`frontend/`): React 19 + TypeScript + Vite + Mantine 9. `src/api.ts` (typed client), `src/viewport.ts` (zoom/pan maths, unit-tested), `components/ImageViewer.tsx`, `components/MetadataPanel.tsx`. Vite proxies `/api` to the backend.
 4. **Notebooks and scripts**: learning notebooks and the benchmark runner, calling the engine directly.
 
 ## Data flow
@@ -30,3 +30,13 @@ class SegmentationResult:
 
 ## Dependencies
 See spec §6.
+
+## Current API (Phase 1)
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | Liveness + engine version |
+| POST | `/api/images` | Upload (multipart `file`); 201 with record, 413 too large, 422 unreadable |
+| GET | `/api/images` | List records, newest first |
+| GET | `/api/images/{id}` | Record: id, uploaded_at, sha256, size_bytes, metadata |
+| DELETE | `/api/images/{id}` | Remove image |
+| GET | `/api/images/{id}/display.png?channel&z&t&mode&low_percentile&high_percentile` | 8-bit display PNG; window in `X-Display-Low/High` headers |

@@ -2,7 +2,7 @@
 
 A browser-based tool for detecting, segmenting and measuring cell nuclei in 2D fluorescence microscopy images, built as a computational-biology learning project.
 
-**Status:** Phase 0 (research and specification). Nothing runs yet. See `PROJECT_STATE.md`.
+**Status:** Phase 1 complete (image import and viewing). See `PROJECT_STATE.md`.
 
 BioImage is a research-support and educational tool. It is not a clinically validated diagnostic system.
 
@@ -27,4 +27,33 @@ frontend/   Browser UI
 notebooks/  Learning notebooks
 scripts/    Benchmark and dataset scripts
 data/       Sample images (tracked) and benchmark datasets (git-ignored)
+```
+
+## Running locally
+
+Requirements: Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node.js 20+.
+
+```bash
+# one-time setup
+uv sync                      # Python engine + backend into .venv
+(cd frontend && npm install)
+
+# terminal 1: backend API on http://127.0.0.1:8000
+uv run uvicorn bioimage_backend.app:app --reload
+
+# terminal 2: browser UI on http://localhost:5173
+cd frontend && npm run dev
+```
+
+Uploaded images are stored in `./workspace/` (change with `BIOIMAGE_WORKSPACE`). Nothing leaves your machine.
+
+Synthetic sample images are in `data/samples/` (regenerate with `uv run python scripts/make_sample_images.py`).
+
+## Tests
+
+```bash
+uv run pytest                 # engine + backend
+uv run ruff check .           # Python lint
+cd frontend && npm test       # frontend unit tests
+cd frontend && npm run e2e    # browser smoke test (needs both servers running and Chrome)
 ```
