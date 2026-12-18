@@ -20,7 +20,7 @@ Verified 2026-12-18: 46 Python tests pass, 3 frontend unit tests pass, browser s
 
 ## Decisions
 - D1 Frontend: React + TypeScript, thin (Felix, 2026-12-18).
-- D2 GitHub repo: **awaiting Felix.** Code currently lives in the container repo and is mirrored to the project files folder.
+- D2 GitHub repo: private repo github.com/felixwalker345/bioimage (Felix, 2026-12-18).
 - D3 Hands-on level: proceeding with guided notebooks + optional Felix-written functions.
 - D4 v1 scope: 2D fluorescence nuclear stains.
 - D5 BBBC hosts allowed in the sandbox network (Felix, 2026-12-18).
@@ -41,6 +41,5 @@ Verified 2026-12-18: 46 Python tests pass, 3 frontend unit tests pass, browser s
 - Whole image is held in memory; very large images (> few GB) are not supported.
 
 ## Immediate next actions
-1. Get D2 (GitHub repo) answer; push.
-2. Phase 2: `preprocess` module (background subtraction, Gaussian/median), thresholding (Otsu, Li, local), seed detection; API `POST /runs`; UI parameter panel and overlays for mask and seeds.
-3. First learning notebook: thresholding and Otsu's method.
+1. Phase 2: `preprocess` module (background subtraction, Gaussian/median), thresholding (Otsu, Li, local), seed detection; API `POST /runs`; UI parameter panel and overlays for mask and seeds.
+2. First learning notebook: thresholding and Otsu's method.
