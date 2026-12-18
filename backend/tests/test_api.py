@@ -204,3 +204,50 @@ def test_object_lookup_needs_segmentation(client):
     aid = client.post(f"/api/images/{image_id}/detections", json={}).json()["id"]
     assert client.get(f"/api/analyses/{aid}/objects/at",
                       params={"row": 1, "col": 1}).status_code == 404
+
+
+def test_measurements_summary_and_exports(client):
+    import csv
+    import json
+    import zipfile
+
+    image_id, s = synthetic_upload(client)
+    body = client.post(f"/api/images/{image_id}/segmentations",
+                       json={"params": {"detection": {"min_seed_distance": 5}}}).json()
+    aid, n = body["id"], body["results"]["n_objects"]
+    summary = body["results"]["summary"]
+    assert summary["count"] == n and summary["features"]["area"]["mean"] > 0
+
+    m = client.get(f"/api/analyses/{aid}/measurements").json()
+    assert len(m["rows"]) == n
+    cols = {c["name"]: c for c in m["columns"]}
+    assert cols["area"]["unit"] == "px²" and "convex hull" in cols["solidity"]["description"]
+    assert "area_um2" not in cols  # synthetic upload is uncalibrated
+
+    r = client.get(f"/api/analyses/{aid}/export.csv")
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+    assert len(rows) == n and "area [px²]" in rows[0]
+
+    z = zipfile.ZipFile(io.BytesIO(client.get(f"/api/analyses/{aid}/export.zip").content))
+    names = z.namelist()
+    assert {"README.txt"} <= set(names) and any(x.endswith("_labels.tif") for x in names)
+    manifest = json.loads(z.read([x for x in names if x.endswith("_manifest.json")][0]))
+    assert manifest["inputs"]["sha256"] and manifest["params"]["method"] == "classical-watershed"
+    labels = tifffile.imread(io.BytesIO(z.read([x for x in names if x.endswith("_labels.tif")][0])))
+    assert labels.max() == n
+
+
+def test_measurements_missing_for_detection_only(client):
+    image_id, _ = synthetic_upload(client)
+    aid = client.post(f"/api/images/{image_id}/detections", json={}).json()["id"]
+    assert client.get(f"/api/analyses/{aid}/measurements").status_code == 404
+    assert client.get(f"/api/analyses/{aid}/export.zip").status_code == 404
+
+
+def test_object_by_label(client):
+    image_id, _ = synthetic_upload(client)
+    aid = client.post(f"/api/images/{image_id}/segmentations", json={}).json()["id"]
+    obj = client.get(f"/api/analyses/{aid}/objects/1").json()
+    assert obj["label"] == 1 and len(obj["polygon"]) > 8
+    assert client.get(f"/api/analyses/{aid}/objects/9999").status_code == 404

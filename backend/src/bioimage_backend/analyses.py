@@ -8,17 +8,30 @@ Each run is stored as ``<workspace>/analyses/<id>/`` with
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import uuid
+import zipfile
 from pathlib import Path
 from typing import Any
 
+import imageio.v3 as iio
 import numpy as np
+import pandas as pd
+import tifffile
 from pydantic import BaseModel, Field
 
 from bioimage_engine.detection import DetectionParams, detect_nuclei
+from bioimage_engine.measure import (
+    FEATURES,
+    background_level,
+    column_units,
+    measure_nuclei,
+    summarise,
+)
 from bioimage_engine.methods import get_method
+from bioimage_engine.overlay import annotated_rgb
 from bioimage_engine.preprocess import PreprocessParams, preprocess
 from bioimage_engine.provenance import build_manifest
 from bioimage_engine.segmentation import border_labels
@@ -26,6 +39,22 @@ from bioimage_engine.segmentation import border_labels
 from .storage import ImageStore
 
 _ID_RE = re.compile(r"^[0-9a-f]{32}$")
+
+EXPORT_README = """BioImage analysis export
+
+*_measurements.csv  One row per segmented nucleus. Units are in the column headers.
+                    Intensities are raw values from the original image plane.
+                    touches_border = True: the nucleus is cut off by the image edge, so
+                    its shape measurements are incomplete.
+*_summary.json      Population statistics (shape statistics exclude border nuclei).
+*_manifest.json     Everything needed to reproduce the analysis: input file SHA-256,
+                    image plane, every parameter, software versions, warnings.
+*_labels.tif        Label image: 0 = background, n = nucleus with label n.
+*_annotated.png     Contrast-stretched image with nucleus outlines, for viewing only.
+
+These are automated results from a research and teaching tool. They have not been
+validated for this image; review the segmentation before interpreting measurements.
+"""
 
 
 class PlaneRef(BaseModel):
@@ -139,12 +168,17 @@ class AnalysisStore:
         plane = image.plane(req.plane.channel, req.plane.z, req.plane.t)
         result = method.run(plane, params)
         border = border_labels(result.labels)
+        cal = image.metadata.calibration
+        table = measure_nuclei(result.labels, plane, cal)
+        summary = summarise(table, plane.shape, cal,
+                            background_level(plane.astype(float), result.labels))
         results = {
             "n_objects": result.n_objects,
             "n_seeds": len(result.seeds),
             "threshold": result.threshold,
             "border_labels": border.tolist(),
             "warnings": result.warnings,
+            "summary": summary,
         }
         manifest = build_manifest(
             kind="segmentation",
@@ -152,14 +186,63 @@ class AnalysisStore:
             params={"method": method.name, **params.model_dump()},
             results=results,
         )
-        arrays = {"labels": result.labels, "seeds": result.seeds.astype(np.int32)}
+        arrays = {"labels": result.labels, "seeds": result.seeds.astype(np.int32),
+                  "plane": plane}
         for k in ("processed", "seed_map", "background", "landscape"):
             if k in result.intermediates:
                 arrays[k] = result.intermediates[k].astype(np.float32)
         if "mask" in result.intermediates:
             arrays["mask"] = result.intermediates["mask"]
-        self._save(manifest, arrays)
+        analysis_id = self._save(manifest, arrays)
+        table.to_csv(self.dir / analysis_id / "measurements.csv", index=False)
         return {**manifest, "seeds": result.seeds.tolist()}
+
+    # ------------------------------------------------------------ measurements/export
+
+    def measurements(self, analysis_id: str) -> pd.DataFrame:
+        path = self._path(analysis_id) / "measurements.csv"
+        if not path.exists():
+            raise AnalysisNotFound(analysis_id)
+        return pd.read_csv(path)
+
+    def measurements_json(self, analysis_id: str) -> dict[str, Any]:
+        df = self.measurements(analysis_id)
+        units = column_units(df)
+        columns = [{"name": c, "unit": units[c],
+                    "description": FEATURES[c.removesuffix("_um2").removesuffix("_um")].description
+                    if c.removesuffix("_um2").removesuffix("_um") in FEATURES else ""}
+                   for c in df.columns]
+        rows = json.loads(df.to_json(orient="records"))  # NaN -> null
+        return {"columns": columns, "rows": rows}
+
+    def export_csv(self, analysis_id: str) -> str:
+        """CSV with units in the header, e.g. 'area [px²]'."""
+        df = self.measurements(analysis_id)
+        units = column_units(df)
+        df.columns = [f"{c} [{units[c]}]" if units[c] not in ("", "1") else c for c in df.columns]
+        return df.to_csv(index=False, float_format="%.6g")
+
+    def export_zip(self, analysis_id: str) -> bytes:
+        manifest = self.manifest(analysis_id)
+        arrays = self.arrays(analysis_id)
+        if "plane" not in arrays:
+            raise AnalysisNotFound(analysis_id)
+        buf = io.BytesIO()
+        stem = Path(manifest["inputs"]["filename"]).stem
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr(f"{stem}_measurements.csv", self.export_csv(analysis_id))
+            z.writestr(f"{stem}_summary.json", json.dumps(manifest["results"]["summary"],
+                                                          indent=2, ensure_ascii=False))
+            z.writestr(f"{stem}_manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+            png = io.BytesIO()
+            iio.imwrite(png, annotated_rgb(arrays["plane"], arrays["labels"]), extension=".png")
+            z.writestr(f"{stem}_annotated.png", png.getvalue())
+            tif = io.BytesIO()
+            tifffile.imwrite(tif, arrays["labels"].astype(np.uint32 if arrays["labels"].max()
+                                                          > 65535 else np.uint16))
+            z.writestr(f"{stem}_labels.tif", tif.getvalue())
+            z.writestr("README.txt", EXPORT_README)
+        return buf.getvalue()
 
     def _remember(self, analysis_id, arrays):
         self._arrays[analysis_id] = arrays

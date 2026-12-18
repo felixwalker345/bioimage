@@ -287,6 +287,112 @@ print(f"✓ my_iou = {my_iou(a, b):.3f}")"""),
 * scikit-image gallery: "Watershed segmentation"."""),
 ]
 
+NB03 = [
+    md("""# 03 · Measuring nuclei: what the numbers mean
+
+**Goal:** know exactly how each measurement in BioImage's table is defined, where it is biased, and what it can and cannot tell you biologically.
+
+**Data:** shapes drawn with known geometry, and **synthetic** nuclei images. The "cell-cycle" example in section 4 is a *simulation* constructed to illustrate an idea, not data.
+
+Concepts: pixel-grid area and perimeter · Crofton perimeter · image moments and the equivalent ellipse · circularity, solidity, eccentricity · raw vs processed intensity · integrated intensity and DNA content · mean vs median · border effects."""),
+    code("""import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from skimage import measure
+from skimage.draw import disk, ellipse
+
+from bioimage_engine.measure import measure_nuclei, summarise, FEATURES
+from bioimage_engine.synthetic import make_nuclei_image
+from bioimage_engine.methods import get_method, ClassicalWatershedParams
+
+plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})"""),
+    md("""## 1. Measuring a circle on a pixel grid
+
+Area is easy: count pixels. Perimeter is not: a digital boundary is a staircase. Counting boundary pixel edges (or 4-connected steps) overestimates diagonal edges. The **Crofton** estimate instead counts how many times straight lines in several directions cross the object, using Cauchy–Crofton's formula from integral geometry (perimeter ∝ average number of crossings). BioImage uses Crofton.
+
+Below: discs of known radius r, measured both ways. Circularity = 4π·area/perimeter² should be 1."""),
+    code("""rows = []
+for r in [3, 5, 8, 12, 20, 40]:
+    m = np.zeros((2 * r + 10, 2 * r + 10), int)
+    rr, cc = disk((r + 5, r + 5), r + 0.5); m[rr, cc] = 1
+    p = measure.regionprops(m)[0]
+    R = r + 0.5
+    rows.append({"radius": R, "area / πR²": p.area / (np.pi * R**2),
+                 "edge-count perimeter / 2πR": p.perimeter / (2 * np.pi * R),
+                 "Crofton perimeter / 2πR": p.perimeter_crofton / (2 * np.pi * R),
+                 "circularity (edge count)": 4 * np.pi * p.area / p.perimeter**2,
+                 "circularity (Crofton)": 4 * np.pi * p.area / p.perimeter_crofton**2})
+pd.DataFrame(rows).round(3)"""),
+    md("""**Read the table:** for nuclei bigger than ~8 px radius, Crofton circularity is within ~1–2 % of 1, while the edge-count version drifts to 0.92 for large discs. For tiny objects (r ≈ 3–5 px) *every* estimate is poor and circularity can exceed 1. That is why BioImage warns that shape features are unreliable for very small objects, and why imaging at sufficient magnification matters.
+
+## 2. The equivalent ellipse
+
+Major/minor axis, eccentricity and orientation come from the object's **second central moments**: the variances and covariance of its pixel coordinates. They define the ellipse with the same second moments. For an ellipse with semi-axes *a* > *b*, axis lengths are 2*a*, 2*b* and eccentricity is √(1 − b²/a²)."""),
+    code("""for a, b in [(20, 20), (30, 20), (40, 20), (40, 10)]:
+    m = np.zeros((120, 120), int); rr, cc = ellipse(60, 60, a, b); m[rr, cc] = 1
+    row = measure_nuclei(m, np.ones_like(m, float)).iloc[0]
+    print(f"a={a:2d} b={b:2d}  major={row.major_axis_length:5.1f} (true {2*a})  minor={row.minor_axis_length:5.1f} (true {2*b})  "
+          f"ecc={row.eccentricity:.3f} (true {np.sqrt(1-(b/a)**2):.3f})  circ={row.circularity:.3f}  solidity={row.solidity:.3f}")"""),
+    md("""Note how **circularity** falls as the ellipse elongates even though the outline is perfectly smooth. Circularity mixes elongation and boundary irregularity; **solidity** (area / convex-hull area) responds only to concavities such as lobes or notches; **eccentricity** and **aspect ratio** respond only to elongation. Use the one that matches your biological question.
+
+## 3. Intensity: always from the raw image
+
+Denoising, background subtraction and display stretching all change pixel values. BioImage therefore measures intensity on the **original** plane, inside the segmented region.
+
+* **Mean intensity** ≈ stain concentration.
+* **Integrated intensity** (sum) ≈ total amount of stain in the nucleus. It includes the background offset, so BioImage also reports a background-subtracted version: sum − area × (median intensity outside all nuclei).
+
+For a stoichiometric DNA dye (DAPI, Hoechst), background-subtracted integrated intensity is proportional to DNA content, *provided* the detector is linear and not saturated and the illumination is even. This is how image cytometry estimates cell-cycle phase."""),
+    md("""## 4. A simulated cell-cycle example
+
+**This is a simulation, not data.** We build two synthetic populations: "G1-like" nuclei and "G2-like" nuclei with twice the DNA (integrated intensity ×2) and ~1.6× the area. If the assumptions hold, a histogram of integrated intensity should show two peaks with a ratio near 2, while mean intensity separates them much less well."""),
+    code("""g1 = make_nuclei_image((512, 640), 45, radius_range=(8, 10), signal=1500, signal_cv=0.08, seed=11)
+g2 = make_nuclei_image((512, 640), 25, radius_range=(10.1, 12.6), signal=1500 * 2 / 1.6, signal_cv=0.08, seed=12)
+# combine the two images side by side (still synthetic)
+img = np.hstack([g1.image, g2.image])
+res = get_method("classical-watershed").run(img, ClassicalWatershedParams())
+df = measure_nuclei(res.labels, img)
+df = df[~df.touches_border]
+
+fig, ax = plt.subplots(1, 3, figsize=(13, 3.3))
+ax[0].hist(df.intensity_integrated_bgsub, bins=30, color="0.3"); ax[0].set_title("integrated intensity (bg-sub)")
+ax[1].hist(df.intensity_mean, bins=30, color="0.3"); ax[1].set_title("mean intensity")
+ax[2].scatter(df.area, df.intensity_integrated_bgsub, s=8); ax[2].set_xlabel("area (px²)"); ax[2].set_ylabel("integrated")
+plt.tight_layout()
+lo, hi = np.percentile(df.intensity_integrated_bgsub, [25, 85])
+print(f"rough peak ratio (85th / 25th percentile): {hi / lo:.2f}  (simulation built with ratio 2)")"""),
+    md("""## 5. Population statistics
+
+The summary panel reports mean ± SD **and** median with interquartile range. Nuclear size distributions are often skewed (debris, mitotic cells, merged pairs), and the median is less influenced by a few extreme values. Shape statistics exclude nuclei touching the image border, whose shapes are cut off; counts and density include them."""),
+    code("""s = make_nuclei_image((512, 640), 60, seed=3)
+res = get_method("classical-watershed").run(s.image, ClassicalWatershedParams())
+table = measure_nuclei(res.labels, s.image)
+summ = summarise(table, s.image.shape)
+a = summ["features"]["area"]
+print(f"nuclei={summ['count']} (interior {summ['count_interior']}); area mean {a['mean']:.1f} ± {a['sd']:.1f} px², "
+      f"median {a['median']:.1f} (IQR {a['q25']:.1f}–{a['q75']:.1f}); Clark–Evans R={summ['clark_evans_R']:.2f}")
+table[["label", "area", "perimeter", "circularity", "solidity", "eccentricity", "intensity_mean"]].head()"""),
+    md("""## Exercises
+
+1. **Circularity by hand.** For nucleus 1 in the table above, compute 4π·area/perimeter² yourself and compare with the `circularity` column.
+2. **Merged nuclei in the data.** Two touching round nuclei merged into one region: predict what happens to its area, solidity and circularity. Find such an object in an app result (Phase 3 notebook shows how merges arise) and check.
+3. **Saturation.** Make an image with `make_nuclei_image(signal=60000)`. What does `saturated_fraction` show, and why would integrated intensity then underestimate DNA content?
+4. **Units.** An image has 0.65 µm pixels. A nucleus has area 400 px² and perimeter 72 px. What are these in µm² and µm? (Area scales with the *square* of the pixel size.)"""),
+    code("""row = table.iloc[0]
+my_circularity = None  # Exercise 1: replace None with your calculation using row.area and row.perimeter
+if my_circularity is not None:
+    assert abs(my_circularity - row.circularity) < 1e-9
+    print("✓ matches")
+else:
+    print("table value:", round(row.circularity, 4))"""),
+    md("""## References
+
+* Lehmann G, Legland D (2012) Efficient N-dimensional surface estimation using Crofton formula and run-length encoding. *Insight Journal*.
+* Haralick RM, Shapiro LG (1992) *Computer and Robot Vision*, Vol. 1 (moments and shape descriptors).
+* Roukos V, Pegoraro G, Voss TC, Misteli T (2015) Cell cycle staging of individual cells by fluorescence microscopy. *Nat Protoc* 10:334–348.
+* Clark PJ, Evans FC (1954) Distance to nearest neighbor as a measure of spatial relationships in populations. *Ecology* 35:445–453."""),
+]
+
 
 def build(name: str, cells: list) -> Path:
     nb = nbformat.v4.new_notebook(cells=cells)
@@ -301,8 +407,9 @@ def build(name: str, cells: list) -> Path:
 if __name__ == "__main__":
     import sys
 
-    wanted = sys.argv[1:] or ["01", "02"]
+    wanted = sys.argv[1:] or ["01", "02", "03"]
     books = {"01": ("01_thresholding_and_seeds.ipynb", NB01),
-             "02": ("02_watershed_and_scoring.ipynb", NB02)}
+             "02": ("02_watershed_and_scoring.ipynb", NB02),
+             "03": ("03_measuring_nuclei.ipynb", NB03)}
     for key in wanted:
         print("wrote", build(*books[key]))

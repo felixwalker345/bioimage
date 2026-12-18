@@ -54,7 +54,22 @@ Output contract for every method: int32 label image, 0 = background, 1..N = nucl
 4. Segmentation: marker-controlled watershed restricted to the foreground mask.
 5. Post-processing: size filter; border-touching objects flagged, not silently removed.
 
-## Planned measurements (units: px unless calibrated)
+## Measurements (implemented, Phase 4)
+Implemented in `engine/src/bioimage_engine/measure.py`; the `FEATURES` dictionary there is the authoritative list of definitions and units (also shown as table-header tooltips in the app).
+
+- **Area:** pixel count. **Perimeter:** Crofton estimate (scikit-image `perimeter_crofton`, 4 directions). Validated on digital discs: area within 2 % and perimeter within 2 % of the continuous values for radius ≥ 12 px.
+- **Equivalent-ellipse features** from second central moments: major/minor axis length, orientation, eccentricity √(1−(b/a)²); aspect ratio = major/minor. Validated on ellipses to within 2–3 %.
+- **Circularity** = 4π·area/perimeter² (1 for a circle; within 3 % of 1 for discs of radius ≥ 12 px; > 1 for radius ≈ 3 px). **Solidity** = area / convex-hull area. **Convexity** = convex-hull perimeter / perimeter. **Extent** = area / bounding-box area. **Feret max** = largest boundary-point distance.
+- **Intensity** (raw plane only): mean, median, SD, max, integrated (sum), background-subtracted integrated = sum − area × B, where B = median raw intensity of all non-nucleus pixels. **Saturated fraction** = fraction of pixels at the dtype maximum (integer images).
+- **Nearest-neighbour distance:** centroid to nearest other centroid (k-d tree).
+- **Border flag:** nucleus touches the image edge.
+- **Units:** px / px² always; additional `_um` / `_um2` columns only with isotropic calibration (|Δ| < 0.1 % between x and y).
+
+**Population summary:** count (all), interior count, border count, saturated count; per feature n, mean, sample SD, median, quartiles, min, max — shape features over interior nuclei only, intensity and NND over all; density = count / image area (mm²) when calibrated; Clark–Evans R = mean NND / (0.5/√density), not edge-corrected, no significance test.
+
+**Interpretation limits:** integrated DNA-stain intensity tracks DNA content only for stoichiometric dyes, linear unsaturated acquisition and even illumination; morphology of merged or over-split regions is meaningless; measurements describe this segmentation, which has not been validated on the user's images.
+
+## Planned measurements (original plan, superseded by the section above)
 Shape: area, perimeter, centroid, bounding box, major/minor axis length, eccentricity, aspect ratio, solidity, extent, circularity = 4π·area / perimeter².
 Intensity (raw image): mean, integrated, standard deviation. Integrated DNA-stain intensity is proportional to DNA content only under linear, unsaturated acquisition.
 Population: count, mean/median/SD of each feature, distributions, nearest-neighbour distances; density only with calibration.

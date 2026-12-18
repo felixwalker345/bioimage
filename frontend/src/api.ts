@@ -209,6 +209,7 @@ export interface SegmentationResult {
     threshold: number | null
     border_labels: number[]
     warnings: string[]
+    summary: PopulationSummary
   }
   software: Record<string, string>
   seeds: [number, number][]
@@ -264,4 +265,57 @@ export async function runSegmentation(
 export async function nucleusAt(analysisId: string, row: number, col: number): Promise<NucleusInfo> {
   const q = new URLSearchParams({ row: String(row), col: String(col) })
   return (await check(await fetch(`/api/analyses/${analysisId}/objects/at?${q}`))).json()
+}
+
+// ---------------------------------------------------------------- measurements (Phase 4)
+
+export interface MeasurementColumn {
+  name: string
+  unit: string
+  description: string
+}
+
+export type MeasurementRow = Record<string, number | boolean | null>
+
+export interface MeasurementTable {
+  columns: MeasurementColumn[]
+  rows: MeasurementRow[]
+}
+
+export interface FeatureSummary {
+  n: number
+  mean: number
+  sd: number | null
+  median: number
+  q25: number
+  q75: number
+  min: number
+  max: number
+  unit: string
+}
+
+export interface PopulationSummary {
+  count: number
+  count_interior: number
+  count_touching_border: number
+  count_saturated: number
+  image_area_px: number
+  intensity_background: number | null
+  features: Record<string, FeatureSummary | null>
+  clark_evans_R?: number
+  image_area_mm2?: number
+  density_per_mm2?: number
+  pixel_size_um?: number
+}
+
+export async function getMeasurements(analysisId: string): Promise<MeasurementTable> {
+  return (await check(await fetch(`/api/analyses/${analysisId}/measurements`))).json()
+}
+
+export async function nucleusByLabel(analysisId: string, label: number): Promise<NucleusInfo> {
+  return (await check(await fetch(`/api/analyses/${analysisId}/objects/${label}`))).json()
+}
+
+export function exportUrl(analysisId: string, kind: 'csv' | 'zip'): string {
+  return `/api/analyses/${analysisId}/export.${kind}`
 }

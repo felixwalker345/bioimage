@@ -46,3 +46,21 @@ def labels_overlay_rgba(labels: np.ndarray, fill_alpha=90, edge_alpha=255,
     edges = find_boundaries(labels, mode="inner") & fg
     out[edges, 3] = edge_alpha
     return out
+
+
+def annotated_rgb(plane: np.ndarray, labels: np.ndarray, low_percentile: float = 0.5,
+                  high_percentile: float = 99.5) -> np.ndarray:
+    """8-bit RGB image of the plane (percentile contrast) with coloured nucleus outlines.
+
+    For figures and quality control only; never for measurement.
+    """
+    from skimage.segmentation import find_boundaries
+
+    from .display import display_window, to_display_uint8
+
+    grey = to_display_uint8(plane, display_window(plane, "percentile", low_percentile,
+                                                  high_percentile))
+    rgb = np.repeat(grey[..., None], 3, axis=2)
+    edges = find_boundaries(labels, mode="inner") & (labels > 0)
+    rgb[edges] = label_colors(int(labels.max()))[labels[edges]]
+    return rgb

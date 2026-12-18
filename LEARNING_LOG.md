@@ -56,3 +56,19 @@
 
 **Try it**
 - In the app, set Overlay to "Outlines", find a merged pair (one outline round two nuclei), click it, then reduce "Min. seed distance" or try "Split by intensity" and compare.
+
+## 2026-12-18 — Phase 4: turning regions into numbers
+**Notebook:** `notebooks/03_measuring_nuclei.ipynb` (exercise 1: compute circularity yourself).
+
+**Concepts introduced**
+- **Digital geometry.** Area is a pixel count; perimeter on a pixel grid needs an estimator. The Crofton estimate (integral geometry) is far less biased than counting boundary steps; small objects are unreliable whatever you do.
+- **Image moments.** Second central moments define the equivalent ellipse → major/minor axes, eccentricity, orientation.
+- **Choosing shape descriptors.** Circularity mixes elongation and irregularity; solidity isolates concavity; eccentricity/aspect ratio isolate elongation.
+- **Raw vs processed intensity.** Measure on the original data; denoising and display stretching change values.
+- **Integrated intensity and DNA content.** With a stoichiometric dye and linear, unsaturated acquisition, background-subtracted integrated intensity ∝ DNA content (image cytometry, cell-cycle staging).
+- **Robust statistics.** Median and IQR alongside mean ± SD for skewed distributions.
+- **Border effects and spatial statistics.** Excluding cut-off nuclei from shape statistics; nearest-neighbour distance and the Clark–Evans index (and its edge bias).
+- **Units.** Areas scale with the square of the pixel size.
+
+**Try it**
+- Run segmentation on the synthetic OME-TIFF, open Charts, plot area against integrated intensity, click the outlier point and look at that nucleus in the viewer. Is it one nucleus or two?

@@ -23,3 +23,11 @@
 - Frontend: segmentation panel, overlay modes (nuclei/outlines/mask), opacity, seeds toggle, click-to-inspect with highlighted outline and area in px/µm².
 - Learning notebook 02 (watershed and scoring).
 - Tests: 86 Python, 3 frontend unit, extended browser smoke test.
+
+## 2026-12-18 — Phase 4
+- Engine: `measure` (per-nucleus shape, intensity, spatial features with units and definitions; population summary), `overlay.annotated_rgb`.
+- Backend: measurements stored with each segmentation; measurement JSON, CSV export (units in headers), ZIP export (CSV, summary, manifest, label TIFF, annotated PNG, README); object lookup by label.
+- Frontend: results panel with summary, sortable measurement table and charts (histogram, scatter, spatial map) linked to the viewer selection; CSV/ZIP export buttons.
+- Fixed: Freedman–Diaconis bin count (was inverted) caught by visual check; ruff configuration that had silently stopped linting.
+- Learning notebook 03 (measurements).
+- Tests: 104 Python, 7 frontend unit, extended browser smoke test.

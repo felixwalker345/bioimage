@@ -12,6 +12,7 @@ dependencies = [
   "pillow>=10",
   "defusedxml>=0.7",
   "pydantic>=2.7",
+  "pandas>=2.2",
 ]
 
 [build-system]

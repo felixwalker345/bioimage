@@ -196,29 +196,58 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
         except (IndexError, ValueError) as exc:
             raise HTTPException(422, str(exc)) from None
 
-    @app.get("/api/analyses/{analysis_id}/objects/at")
-    def object_at(analysis_id: str, row: int = Query(..., ge=0), col: int = Query(..., ge=0)):
-        """The nucleus under a pixel, with its outline as a polygon in image coordinates."""
+    def measured(analysis_id: str):
+        try:
+            return analyses.measurements_json(analysis_id)
+        except AnalysisNotFound:
+            raise HTTPException(404, "No measurements for this analysis.") from None
+
+    @app.get("/api/analyses/{analysis_id}/measurements")
+    def measurements(analysis_id: str):
+        return measured(analysis_id)
+
+    @app.get("/api/analyses/{analysis_id}/export.csv")
+    def export_csv(analysis_id: str):
+        try:
+            csv = analyses.export_csv(analysis_id)
+            stem = Path(analyses.manifest(analysis_id)["inputs"]["filename"]).stem
+        except AnalysisNotFound:
+            raise HTTPException(404, "No measurements for this analysis.") from None
+        return Response(csv.encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition":
+                                 f'attachment; filename="{stem}_measurements.csv"'})
+
+    @app.get("/api/analyses/{analysis_id}/export.zip")
+    def export_zip(analysis_id: str):
+        try:
+            data = analyses.export_zip(analysis_id)
+            stem = Path(analyses.manifest(analysis_id)["inputs"]["filename"]).stem
+        except AnalysisNotFound:
+            raise HTTPException(404, "No exportable analysis.") from None
+        return Response(data, media_type="application/zip",
+                        headers={"Content-Disposition":
+                                 f'attachment; filename="{stem}_bioimage.zip"'})
+
+    def labels_or_404(analysis_id: str) -> np.ndarray:
         try:
             arrays = analyses.arrays(analysis_id)
         except AnalysisNotFound:
             raise HTTPException(404, "Analysis not found.") from None
         if "labels" not in arrays:
             raise HTTPException(404, "This analysis has no segmentation.")
-        labels = arrays["labels"]
-        if row >= labels.shape[0] or col >= labels.shape[1]:
-            raise HTTPException(422, "Pixel outside the image.")
-        label = int(labels[row, col])
-        if label == 0:
-            return {"label": 0}
+        return arrays["labels"]
+
+    def describe_object(labels: np.ndarray, label: int) -> dict:
         rr, cc = np.nonzero(labels == label)
+        if rr.size == 0:
+            raise HTTPException(404, f"No nucleus with label {label}.")
         r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
         crop = np.pad(labels[r0:r1, c0:c1] == label, 1)
         contour = max(measure.find_contours(crop.astype(float), 0.5), key=len)
         # find_contours gives pixel-centre coordinates in the padded crop
-        polygon = [[float(r + r0 - 1), float(c + c0 - 1)] for r, c in contour[::1]]
+        polygon = [[float(r + r0 - 1), float(c + c0 - 1)] for r, c in contour]
         return {
-            "label": label,
+            "label": int(label),
             "area_px": int(rr.size),
             "centroid": [float(rr.mean()), float(cc.mean())],
             "bbox": [int(r0), int(c0), int(r1), int(c1)],
@@ -227,6 +256,19 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             ),
             "polygon": polygon,
         }
+
+    @app.get("/api/analyses/{analysis_id}/objects/at")
+    def object_at(analysis_id: str, row: int = Query(..., ge=0), col: int = Query(..., ge=0)):
+        """The nucleus under a pixel, with its outline as a polygon in image coordinates."""
+        labels = labels_or_404(analysis_id)
+        if row >= labels.shape[0] or col >= labels.shape[1]:
+            raise HTTPException(422, "Pixel outside the image.")
+        label = int(labels[row, col])
+        return {"label": 0} if label == 0 else describe_object(labels, label)
+
+    @app.get("/api/analyses/{analysis_id}/objects/{label}")
+    def object_by_label(analysis_id: str, label: int):
+        return describe_object(labels_or_404(analysis_id), label)
 
     return app
 

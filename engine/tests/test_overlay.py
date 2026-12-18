@@ -21,3 +21,14 @@ def test_mask_overlay():
     m[1:4, 1:4] = True
     rgba = mask_overlay_rgba(m)
     assert rgba[2, 2, 3] == 70 and rgba[1, 1, 3] == 255 and rgba[0, 0, 3] == 0
+
+
+def test_annotated_rgb():
+    from bioimage_engine.overlay import annotated_rgb
+
+    plane = np.random.default_rng(0).integers(0, 4000, (30, 30)).astype(np.uint16)
+    labels = np.zeros((30, 30), np.int32)
+    labels[5:15, 5:15] = 1
+    rgb = annotated_rgb(plane, labels)
+    assert rgb.shape == (30, 30, 3) and rgb.dtype == np.uint8
+    assert not (rgb[5, 10, 0] == rgb[5, 10, 1] == rgb[5, 10, 2])  # coloured outline

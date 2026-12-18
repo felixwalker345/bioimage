@@ -23,22 +23,26 @@ import {
   type ClassicalParams,
   type ContrastMode,
   type ImageRecord,
+  type MeasurementTable,
   type MethodInfo,
   type NucleusInfo,
   type PlaneSelection,
   type SegmentationResult,
   deleteImage,
   displayUrl,
+  getMeasurements,
   getMethods,
   layerUrl,
   listImages,
   nucleusAt,
+  nucleusByLabel,
   runSegmentation,
   uploadImage,
 } from './api'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { ImageViewer } from './components/ImageViewer'
 import { MetadataPanel } from './components/MetadataPanel'
+import { ResultsPanel } from './components/ResultsPanel'
 
 const ACCEPT = '.tif,.tiff,.png,.jpg,.jpeg,image/tiff,image/png,image/jpeg'
 
@@ -71,6 +75,7 @@ export default function App() {
   const [running, setRunning] = useState(false)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [nucleus, setNucleus] = useState<NucleusInfo | null>(null)
+  const [measurements, setMeasurements] = useState<MeasurementTable | null>(null)
   const [baseLayer, setBaseLayer] = useState<'original' | 'processed' | 'seed_map' | 'background'>('original')
   const [overlay, setOverlay] = useState<'labels' | 'outlines' | 'mask' | 'none'>('labels')
   const [overlayOpacity, setOverlayOpacity] = useState(0.9)
@@ -91,6 +96,7 @@ export default function App() {
 
   const clearAnalysis = () => {
     setAnalysis(null)
+    setMeasurements(null)
     setAnalysisError(null)
     setNucleus(null)
     setBaseLayer('original')
@@ -108,13 +114,27 @@ export default function App() {
     setAnalysisError(null)
     setNucleus(null)
     try {
-      setAnalysis(
-        await runSegmentation(selected.id, { channel: plane.channel, z: plane.z, t: plane.t }, method.name, params),
+      const result = await runSegmentation(
+        selected.id,
+        { channel: plane.channel, z: plane.z, t: plane.t },
+        method.name,
+        params,
       )
+      setAnalysis(result)
+      setMeasurements(await getMeasurements(result.id))
     } catch (e) {
       setAnalysisError((e as Error).message)
     } finally {
       setRunning(false)
+    }
+  }
+
+  const selectLabel = async (label: number) => {
+    if (!analysis) return
+    try {
+      setNucleus(await nucleusByLabel(analysis.id, label))
+    } catch {
+      setNucleus(null)
     }
   }
 
@@ -177,7 +197,7 @@ export default function App() {
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
-            Phase 3 · segmentation
+            Phase 4 · quantification
           </Text>
         </Group>
       </AppShell.Header>
@@ -379,6 +399,18 @@ export default function App() {
                   calibration={m.calibration}
                 />
               </div>
+              {analysis && measurements && (
+                <div style={{ height: 310, borderTop: '1px solid var(--mantine-color-dark-4)' }}>
+                  <ResultsPanel
+                    analysisId={analysis.id}
+                    table={measurements}
+                    summary={analysis.results.summary}
+                    calibrated={m.calibration.is_calibrated}
+                    selectedLabel={nucleus?.label ?? null}
+                    onSelect={selectLabel}
+                  />
+                </div>
+              )}
             </>
           ) : (
             <Center flex={1}>
