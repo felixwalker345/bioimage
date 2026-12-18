@@ -6,22 +6,21 @@ Run with:  uv run uvicorn bioimage_backend.app:app --reload
 from __future__ import annotations
 
 import os
-
-import numpy as np
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from pydantic import ValidationError
+from skimage import measure
 
 import bioimage_engine
 from bioimage_engine.display import display_window, encode_png, to_display_uint8
 from bioimage_engine.io import ImageLoadError
 from bioimage_engine.methods import METHODS
 from bioimage_engine.overlay import labels_overlay_rgba, mask_overlay_rgba
-from pydantic import ValidationError
-from skimage import measure
 
 from .analyses import (
     AnalysisNotFound,

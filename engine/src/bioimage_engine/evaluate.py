@@ -150,7 +150,10 @@ def score_segmentation(pred: np.ndarray, truth: np.ndarray,
     )
 
 
+DSB_THRESHOLDS = tuple(round(0.5 + 0.05 * i, 2) for i in range(10))  # 0.50 ... 0.95
+
+
 def average_precision(pred: np.ndarray, truth: np.ndarray,
-                      thresholds=np.arange(0.5, 1.0, 0.05)) -> float:
+                      thresholds=DSB_THRESHOLDS) -> float:
     """Mean DSB-2018 average precision over IoU thresholds 0.50, 0.55, ..., 0.95."""
     return float(np.mean([score_segmentation(pred, truth, t).dsb_ap for t in thresholds]))
