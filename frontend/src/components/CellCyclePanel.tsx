@@ -58,7 +58,7 @@ export function CellCyclePanel({ report }: { report: CellCycleReport }) {
         })
       }
       const total = c.x.map((_, i) => (c.G1![i] + c.S![i] + c['G2/M']![i]) * scaleBy)
-      traces.push({ type: 'scatter', mode: 'lines', name: 'model total', x: c.x, y: total, line: { color: '#f8f9fa', width: 1, dash: 'dot' }, hoverinfo: 'skip' })
+      traces.push({ type: 'scatter', mode: 'lines', name: 'model total', x: c.x, y: total, line: { color: '#8e8e93', width: 1.5, dash: 'dot' }, hoverinfo: 'skip' })
     }
     return {
       data: traces,

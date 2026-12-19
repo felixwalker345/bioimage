@@ -1,11 +1,11 @@
 # Project state
 
-_Last updated: 2026-12-19 (v1.0.0, final)_
+_Last updated: 2026-12-19 (v1.2.0)_
 
 ## Current phase
 **Complete — version 1.0.0, finalised 2026-12-19 at Felix's request.** The repository is public (github.com/felixwalker345/bioimage, BSD-3). Phases 0–7 done; Phase 8 extensions done: cell-cycle staging from DNA content and local background correction. A completion review against the directive's definition of success is below; every criterion is met except the one only Felix can complete (understanding the methods; materials are in `notebooks/`, `exercises/` and `docs/HOW_BIOIMAGE_WORKS.md`).
 
-No work is in progress. Anything further is optional future work (end of this file).
+v1.1.0 added a first-use tutorial and v1.2.0 redesigned the interface (layout, workflow and visuals; phone and tablet layouts), both at Felix's request; see CHANGELOG and `docs/UI_DESIGN.md`. No other work is in progress. Anything further is optional future work (end of this file).
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG. Analyses run as background jobs with a progress indicator; a Batch section analyses all loaded images with the same settings (per-image table, combined CSV/ZIP); each nucleus carries QC flags; the pixel size can be entered by hand; past runs of an image can be reopened.
@@ -43,6 +43,9 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
 - v1.1.0 (2026-12-19): first-use guided tutorial with a bundled real sample image (see CHANGELOG).
+- v1.2.0 (2026-12-19): interface redesign (`docs/UI_DESIGN.md`): toolbar, image library, black canvas, inspector with Analyse / Results / Info, data drawer, phone and tablet layouts, light and dark. Verified: smoke test and tutorial test pass (tutorial at 1440×860 and 390×844), 133 Python tests, 8 frontend unit tests.
+
+Note: the "Application status" paragraphs above describe features in the pre-1.2 layout; the features are unchanged, but their places in the UI are as described in `docs/UI_DESIGN.md`.
 
 ## Review against the directive's definition of success (2026-12-19)
 Checked from a fresh clone of GitHub `main` (no deep-learning extra): `uv sync`, 131 Python tests pass (2 model tests skipped by design), lint clean, `npm ci`, 7 frontend tests, production build, browser smoke test passes with the classical method as default.
@@ -82,7 +85,7 @@ Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (
 - scikit-image + SciPy + tifffile; no OpenCV.
 
 ## Known limitations / bugs
-- The app layout is built for desktop browsers. At phone width the analysis panel covers the viewer; the tutorial still runs there, but the app is not comfortable to use on a phone.
+- On a phone the app shows one pane at a time (Images, Image, Analysis, Data). It works, but long tables and charts are easier on a larger screen. The phone layout is tested in a desktop browser at phone size, not on a real device.
 - Only the first series of a multi-series TIFF is loaded (warned).
 - TIFF with both RGB samples and separate channels is rejected.
 - Duplicate uploads of the same file are stored twice.

@@ -5,7 +5,7 @@ _Status: Phases 1–7 implemented (Phase 7 adds background jobs and batch proces
 ## Components
 1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry: `classical-watershed`, and `stardist`, `cellpose` from `dl_methods`, which need the optional `ml` extra and report `available`), `measure`, `qc`, `evaluate`, `datasets` (annotated benchmark loaders), `benchmark` (runs a method over a dataset and scores it), `synthetic`, `provenance`.
 2. **Backend** (FastAPI, `backend/`): file upload, display rendering, method listing, analysis runs, exports. Local filesystem storage under `workspace/`.
-3. **Frontend** (`frontend/`): React 19 + TypeScript + Vite + Mantine 9. `src/api.ts` (typed client), `src/viewport.ts` (zoom/pan maths, unit-tested), `components/ImageViewer.tsx`, `components/MetadataPanel.tsx`. Vite proxies `/api` to the backend.
+3. **Frontend** (`frontend/`): React 19 + TypeScript + Vite + Mantine 9. `src/api.ts` (typed client), `src/viewport.ts` (zoom/pan maths, unit-tested), `components/ImageViewer.tsx`, `components/MetadataPanel.tsx`, `AnalysisPanel`, `ResultsInspector`, `ResultsPanel` (data drawer), `BatchPanel`, `Tour`; layout and visual tokens in `src/app.css` (see `docs/UI_DESIGN.md`). Vite proxies `/api` to the backend.
 4. **Notebooks and scripts**: learning notebooks and the benchmark runner, calling the engine directly.
 
 ## Data flow

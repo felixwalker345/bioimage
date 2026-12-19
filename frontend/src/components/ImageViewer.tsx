@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Group, Loader, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Box, Loader, Text, Tooltip } from '@mantine/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Calibration } from '../api'
 import { type Viewport, fitViewport, screenToImage, zoomAt } from '../viewport'
@@ -45,13 +45,31 @@ export function ImageViewer({
   const [dragging, setDragging] = useState(false)
   const [cursor, setCursor] = useState<{ u: number; v: number } | null>(null)
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
+  // Active touch/mouse pointers, for two-finger pinch zoom.
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<number | null>(null)
+  // Until the user zooms or pans, keep the image fitted as the pane changes size.
+  const moved = useRef(false)
 
   const fit = useCallback(() => {
     const box = boxRef.current
-    if (box) setView(fitViewport(width, height, box.clientWidth, box.clientHeight))
+    if (box && box.clientWidth > 0 && box.clientHeight > 0) {
+      moved.current = false
+      setView(fitViewport(width, height, box.clientWidth, box.clientHeight))
+    }
   }, [width, height])
 
   useLayoutEffect(fit, [fit])
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const ro = new ResizeObserver(() => {
+      if (!moved.current) fit()
+    })
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [fit])
 
   // Wheel listener must be non-passive to prevent page scroll.
   useEffect(() => {
@@ -61,6 +79,7 @@ export function ImageViewer({
       e.preventDefault()
       const r = box.getBoundingClientRect()
       const factor = Math.exp(-e.deltaY * 0.0015)
+      moved.current = true
       setView((v) => zoomAt(v, factor, e.clientX - r.left, e.clientY - r.top))
     }
     box.addEventListener('wheel', onWheel, { passive: false })
@@ -69,17 +88,40 @@ export function ImageViewer({
 
   const onPointerDown = (e: React.PointerEvent) => {
     ;(e.target as Element).setPointerCapture(e.pointerId)
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      // Second finger down: switch from panning to pinching.
+      const [a, b] = [...pointers.current.values()]
+      pinch.current = Math.hypot(a.x - b.x, a.y - b.y)
+      drag.current = null
+      return
+    }
     drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
     setDragging(true)
   }
   const onPointerMove = (e: React.PointerEvent) => {
     const r = boxRef.current!.getBoundingClientRect()
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      const factor = dist / pinch.current
+      pinch.current = dist
+      moved.current = true
+      setView((v) => zoomAt(v, factor, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top))
+      return
+    }
     const p = screenToImage(view, e.clientX - r.left, e.clientY - r.top)
     setCursor(p.u >= 0 && p.v >= 0 && p.u < width && p.v < height ? p : null)
     const d = drag.current
-    if (d) setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
+    if (d) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) moved.current = true
+      setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
+    }
   }
   const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId)
+    if (pointers.current.size < 2) pinch.current = null
     const d = drag.current
     drag.current = null
     setDragging(false)
@@ -92,17 +134,19 @@ export function ImageViewer({
 
   const zoomCentre = (factor: number) => {
     const box = boxRef.current!
+    moved.current = true
     setView((v) => zoomAt(v, factor, box.clientWidth / 2, box.clientHeight / 2))
   }
   const oneToOne = () => {
     const box = boxRef.current!
+    moved.current = true
     setView({ scale: 1, x: (box.clientWidth - width) / 2, y: (box.clientHeight - height) / 2 })
   }
 
   const px = cursor ? `x ${Math.floor(cursor.u)}, y ${Math.floor(cursor.v)} px` : ''
   const um =
     cursor && calibration.is_calibrated
-      ? ` · ${(cursor.u * calibration.pixel_size_x!).toFixed(2)}, ${(
+      ? `, ${(cursor.u * calibration.pixel_size_x!).toFixed(2)}, ${(
           cursor.v * calibration.pixel_size_y!
         ).toFixed(2)} µm`
       : ''
@@ -199,37 +243,43 @@ export function ImageViewer({
           </Text>
         )}
       </Box>
-      <Group justify="space-between" px="sm" py={4} bg="dark.7">
-        <Group gap={4}>
-          <Tooltip label="Zoom out">
-            <ActionIcon variant="subtle" onClick={() => zoomCentre(1 / 1.5)} aria-label="Zoom out">
-              −
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Zoom in">
-            <ActionIcon variant="subtle" onClick={() => zoomCentre(1.5)} aria-label="Zoom in">
-              +
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Fit to window (double-click)">
-            <ActionIcon variant="subtle" onClick={fit} aria-label="Fit" w={40}>
+      <div className="bi-hud" role="toolbar" aria-label="Zoom">
+        <Tooltip label="Zoom out">
+          <ActionIcon variant="subtle" color="gray" radius="xl" onClick={() => zoomCentre(1 / 1.5)} aria-label="Zoom out">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+              <path d="M3 7h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </ActionIcon>
+        </Tooltip>
+        <span className="bi-hud-text" aria-live="polite">
+          {(view.scale * 100).toFixed(0)}%
+        </span>
+        <Tooltip label="Zoom in">
+          <ActionIcon variant="subtle" color="gray" radius="xl" onClick={() => zoomCentre(1.5)} aria-label="Zoom in">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+              <path d="M3 7h8M7 3v8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label="Fit to window (double-click the image)">
+          <ActionIcon variant="subtle" color="gray" radius="xl" onClick={fit} aria-label="Fit" w={40}>
+            <Text size="xs" fw={600}>
               Fit
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="One screen pixel per image pixel">
-            <ActionIcon variant="subtle" onClick={oneToOne} aria-label="Actual size" w={40}>
+            </Text>
+          </ActionIcon>
+        </Tooltip>
+        <Tooltip label="Actual size: one screen pixel per image pixel">
+          <ActionIcon variant="subtle" color="gray" radius="xl" onClick={oneToOne} aria-label="Actual size" w={40}>
+            <Text size="xs" fw={600}>
               1:1
-            </ActionIcon>
-          </Tooltip>
-          <Text size="xs" c="dimmed" ff="monospace" ml="xs">
-            {(view.scale * 100).toFixed(0)}%
-          </Text>
-        </Group>
-        <Text size="xs" c="dimmed" ff="monospace" data-testid="cursor-position">
-          {px}
-          {um}
-        </Text>
-      </Group>
+            </Text>
+          </ActionIcon>
+        </Tooltip>
+      </div>
+      <div className="bi-cursor bi-hide-phone" data-testid="cursor-position">
+        {px}
+        {um}
+      </div>
     </Box>
   )
 }

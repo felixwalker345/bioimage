@@ -1,4 +1,4 @@
-import { Loader } from '@mantine/core'
+import { Loader, useComputedColorScheme } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 
 type PlotlyModule = typeof import('plotly.js-basic-dist-min').default
@@ -11,21 +11,23 @@ interface Props {
   testId?: string
 }
 
-const BASE_LAYOUT: Partial<Plotly.Layout> = {
+const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+const baseLayout = (dark: boolean): Partial<Plotly.Layout> => ({
   paper_bgcolor: 'rgba(0,0,0,0)',
   plot_bgcolor: 'rgba(0,0,0,0)',
-  font: { color: '#c1c2c5', size: 11 },
+  font: { color: dark ? '#98989d' : '#6e6e73', size: 11, family: FONT },
   margin: { l: 55, r: 15, t: 10, b: 45 },
-  xaxis: { gridcolor: '#373a40', zerolinecolor: '#5c5f66' },
-  yaxis: { gridcolor: '#373a40', zerolinecolor: '#5c5f66' },
+  xaxis: { gridcolor: dark ? '#2c2c2e' : '#e5e5ea', zerolinecolor: dark ? '#48484a' : '#c7c7cc' },
+  yaxis: { gridcolor: dark ? '#2c2c2e' : '#e5e5ea', zerolinecolor: dark ? '#48484a' : '#c7c7cc' },
   showlegend: false,
-}
+})
 
 /** Thin wrapper around Plotly, loaded lazily so the first page load stays small. */
 export function Plot({ data, layout, height, onPointClick, testId }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [plotly, setPlotly] = useState<PlotlyModule | null>(null)
   const clickRef = useRef(onPointClick)
+  const dark = useComputedColorScheme('dark') === 'dark'
 
   useEffect(() => {
     clickRef.current = onPointClick
@@ -42,6 +44,7 @@ export function Plot({ data, layout, height, onPointClick, testId }: Props) {
   useEffect(() => {
     const el = ref.current
     if (!plotly || !el) return
+    const BASE_LAYOUT = baseLayout(dark)
     const merged = {
       ...BASE_LAYOUT,
       ...layout,
@@ -57,7 +60,7 @@ export function Plot({ data, layout, height, onPointClick, testId }: Props) {
         if (cd !== undefined) clickRef.current?.(cd)
       })
     })
-  }, [plotly, data, layout, height])
+  }, [plotly, data, layout, height, dark])
 
   useEffect(() => {
     const el = ref.current

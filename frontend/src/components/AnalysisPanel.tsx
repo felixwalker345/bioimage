@@ -1,33 +1,32 @@
 import {
-  Alert,
   Button,
-  Divider,
   Group,
   NumberInput,
   SegmentedControl,
   Select,
   Stack,
   Switch,
-  Table,
   Text,
-  Title,
+  UnstyledButton,
 } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import type {
-  Calibration,
   ClassicalParams,
   DetectionParams,
   GenericParams,
   Job,
   MethodInfo,
   MethodParams,
-  NucleusInfo,
-  PastAnalysis,
   PreprocessParams,
   SegmentationParams,
-  SegmentationResult,
 } from '../api'
-import { isClassical } from '../api'
+import { DEFAULT_METHODS, isClassical } from '../api'
+import { methodTitle } from '../methods'
+
+const order = (name: string) => {
+  const i = DEFAULT_METHODS.indexOf(name)
+  return i < 0 ? 99 : i
+}
 
 interface Props {
   methods: MethodInfo[]
@@ -35,17 +34,7 @@ interface Props {
   method: MethodInfo
   params: MethodParams
   onChange: (p: MethodParams) => void
-  onRun: () => void
   onReset: () => void
-  running: boolean
-  result: SegmentationResult | null
-  error: string | null
-  calibration: Calibration
-  nucleus: NucleusInfo | null
-  job: Job | null
-  history: PastAnalysis[]
-  onOpenAnalysis: (id: string) => void
-  onCancel: () => void
 }
 
 function RunStatus({ job, method, onCancel }: { job: Job | null; method: MethodInfo; onCancel: () => void }) {
@@ -75,14 +64,14 @@ function RunStatus({ job, method, onCancel }: { job: Job | null; method: MethodI
 
 function Section({ n, title }: { n: number; title: string }) {
   return (
-    <Divider
-      labelPosition="left"
-      label={
-        <Text size="xs" fw={700} tt="uppercase" c="dimmed">
-          {n}. {title}
-        </Text>
-      }
-    />
+    <Group gap={8} mt="sm" wrap="nowrap">
+      <Text size="xs" fw={600} c="dimmed" w={14} ta="center" style={{ border: '1px solid var(--bi-sep)', borderRadius: 4 }}>
+        {n}
+      </Text>
+      <Text size="sm" fw={600}>
+        {title}
+      </Text>
+    </Group>
   )
 }
 
@@ -333,7 +322,6 @@ function GenericControls({
   const nullable = (k: string) => method.defaults[k as keyof typeof method.defaults] === null
   return (
     <>
-      <Section n={1} title="Model settings" />
       {Object.entries(params).map(([k, v]) =>
         typeof v === 'string' ? (
           <Text key={k} size="xs" title={method.descriptions[k]}>
@@ -343,7 +331,7 @@ function GenericControls({
           <NumberInput
             key={k}
             size="xs"
-            label={k.replace(/_/g, ' ')}
+            label={k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ')}
             description={method.descriptions[k]}
             placeholder={nullable(k) ? "model's own value" : undefined}
             step={0.05}
@@ -361,139 +349,76 @@ function GenericControls({
   )
 }
 
+// One line each, so the choice can be made without reading the full descriptions.
+const TAGLINES: Record<string, string> = {
+  cellpose: 'Most accurate in our tests. About 10–15 s per image without a GPU.',
+  stardist: 'Nearly as accurate on typical nuclei, and much faster.',
+  'classical-watershed': 'Fully explainable, step by step. Best on well-separated nuclei.',
+}
+
 export function AnalysisPanel(props: Props) {
-  const { method, params, result, calibration: cal } = props
+  const { method, params } = props
   return (
     <Stack gap="sm" data-testid="detection-panel">
-      <Title order={5}>Nucleus segmentation</Title>
-      <Select
-        size="xs"
-        label="Method"
-        data-testid="method-select"
-        value={method.name}
-        allowDeselect={false}
-        onChange={(v) => v && props.onMethodChange(v)}
-        data={props.methods.map((m) => ({
-          value: m.name,
-          label: m.available ? m.title : `${m.title} (not installed)`,
-          disabled: !m.available,
-        }))}
-      />
-      <Text size="xs" c="dimmed">
-        {method.description}
-        {isClassical(method.name) && ' Hover a field for an explanation.'}
-      </Text>
+      <Stack gap={6} role="radiogroup" aria-label="Method" data-testid="method-select">
+        <Text size="xs" fw={600} c="dimmed">
+          Method
+        </Text>
+        {[...props.methods]
+          .sort((a, b) => order(a.name) - order(b.name))
+          .map((m) => {
+          const on = m.name === method.name
+          return (
+            <UnstyledButton
+              key={m.name}
+              role="radio"
+              aria-checked={on}
+              disabled={!m.available}
+              onClick={() => props.onMethodChange(m.name)}
+              data-testid={`method-${m.name}`}
+              className="bi-card"
+              style={{
+                borderColor: on ? 'var(--bi-accent)' : undefined,
+                background: on ? 'var(--bi-selected)' : undefined,
+                opacity: m.available ? 1 : 0.5,
+                padding: '9px 11px',
+              }}
+            >
+              <Text size="sm" fw={600}>
+                {methodTitle(m)}
+                {!m.available && (
+                  <Text span size="xs" c="dimmed" fw={400}>
+                    {' '}
+                    not installed
+                  </Text>
+                )}
+              </Text>
+              <Text size="xs" c="dimmed" mt={2}>
+                {TAGLINES[m.name] ?? m.description}
+              </Text>
+            </UnstyledButton>
+          )
+        })}
+      </Stack>
+      <details>
+        <summary style={{ fontSize: 12, color: 'var(--bi-text-2)', cursor: 'pointer' }}>About {methodTitle(method)}</summary>
+        <Text size="xs" c="dimmed" mt={4}>
+          {method.description}
+        </Text>
+      </details>
       {isClassical(method.name) ? (
         <ClassicalControls method={method} params={params as ClassicalParams} onChange={props.onChange} />
       ) : (
         <GenericControls method={method} params={params as GenericParams} onChange={props.onChange} />
       )}
-
-      <Group grow mt="xs">
-        <Button onClick={props.onRun} loading={props.running} data-testid="run-analysis">
-          Run segmentation
-        </Button>
-        <Button variant="default" onClick={props.onReset}>
-          Reset defaults
+      <Group justify="flex-end">
+        <Button size="compact-xs" variant="subtle" color="gray" onClick={props.onReset} data-testid="reset-defaults">
+          Reset to defaults
         </Button>
       </Group>
-
-      {props.running && <RunStatus job={props.job} method={method} onCancel={props.onCancel} />}
-
-      {props.error && (
-        <Alert color="red" p="xs" data-testid="analysis-error">
-          <Text size="xs">{props.error}</Text>
-        </Alert>
-      )}
-
-      {result && (
-        <Stack gap={6} data-testid="analysis-results">
-          <Divider />
-          <Title order={6}>Result</Title>
-          <Table withRowBorders={false} verticalSpacing={2} fz="sm">
-            <Table.Tbody>
-              <Table.Tr>
-                <Table.Td c="dimmed">Segmented nuclei</Table.Td>
-                <Table.Td fw={700} data-testid="n-objects">
-                  {result.results.n_objects}
-                </Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td c="dimmed">Touching image border</Table.Td>
-                <Table.Td>{result.results.border_labels.length}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td c="dimmed">Method</Table.Td>
-                <Table.Td data-testid="result-method">{result.params.method}</Table.Td>
-              </Table.Tr>
-              <Table.Tr>
-                <Table.Td c="dimmed" title="Nuclei with a QC flag: small, large, irregular, border or saturated. See the qc_flags column.">
-                  Flagged for review
-                </Table.Td>
-                <Table.Td data-testid="n-flagged">{result.results.summary.count_flagged ?? '–'}</Table.Td>
-              </Table.Tr>
-              {isClassical(result.params.method) && (
-                <Table.Tr>
-                  <Table.Td c="dimmed">Threshold</Table.Td>
-                  <Table.Td>
-                    {result.results.threshold === null ? 'local (varies)' : result.results.threshold.toFixed(1)}
-                  </Table.Td>
-                </Table.Tr>
-              )}
-            </Table.Tbody>
-          </Table>
-          {result.results.warnings.map((w) => (
-            <Alert key={w} color="yellow" variant="light" p="xs">
-              <Text size="xs">{w}</Text>
-            </Alert>
-          ))}
-          <Text size="xs" c="dimmed">
-            Click a nucleus in the viewer to inspect it. These regions have not been checked against
-            ground truth for this image; review them visually, especially where nuclei touch.
-          </Text>
-          {props.nucleus && props.nucleus.label > 0 && (
-            <Alert color="gray" variant="outline" p="xs" data-testid="nucleus-info">
-              <Text size="sm" fw={700}>
-                Nucleus #{props.nucleus.label}
-              </Text>
-              <Text size="xs">
-                Area: {props.nucleus.area_px} px
-                {cal.is_calibrated &&
-                  ` (${(props.nucleus.area_px! * cal.pixel_size_x! * cal.pixel_size_y!).toFixed(1)} µm²)`}
-              </Text>
-              <Text size="xs">
-                Centroid: x {props.nucleus.centroid![1].toFixed(1)}, y {props.nucleus.centroid![0].toFixed(1)} px
-              </Text>
-              {props.nucleus.touches_border && (
-                <Text size="xs" c="yellow.4">
-                  Touches the image border: shape is incomplete.
-                </Text>
-              )}
-            </Alert>
-          )}
-        </Stack>
-      )}
-      {props.history.length > 0 && (
-        <Stack gap={4} data-testid="history">
-          <Divider />
-          <Title order={6}>Previous runs on this image</Title>
-          {props.history.slice(0, 8).map((h) => (
-            <Group key={h.id} gap="xs" justify="space-between" wrap="nowrap">
-              <Text size="xs" c={result?.id === h.id ? 'cyan' : undefined}>
-                {new Date(h.created_at).toLocaleString()} · {h.method} · ch {h.plane.channel + 1} · {h.n_objects} nuclei
-              </Text>
-              <Button
-                size="compact-xs"
-                variant="subtle"
-                disabled={result?.id === h.id}
-                onClick={() => props.onOpenAnalysis(h.id)}
-              >
-                Open
-              </Button>
-            </Group>
-          ))}
-        </Stack>
-      )}
     </Stack>
   )
 }
+
+/** Progress line shown while an analysis runs, with a way to stop it. */
+export { RunStatus }

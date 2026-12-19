@@ -117,7 +117,7 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
                 top: visible.top - PAD,
                 width: visible.width + 2 * PAD,
                 height: visible.height + 2 * PAD,
-                boxShadow: '0 0 0 2px var(--mantine-color-cyan-4), 0 0 0 9999px rgba(0,0,0,0.55)',
+                boxShadow: '0 0 0 2px var(--bi-accent), 0 0 0 9999px rgba(0,0,0,0.55)',
               }
             : { inset: 0, background: 'rgba(0,0,0,0.55)' }),
         }}
@@ -139,7 +139,7 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
           {step.body}
         </Text>
         {blocked && step.waitHint && (
-          <Text size="xs" c="cyan.3" mt="sm" data-testid="tour-wait">
+          <Text size="xs" c="var(--bi-accent)" mt="sm" data-testid="tour-wait">
             {step.waitHint}
           </Text>
         )}

@@ -92,3 +92,10 @@
 - Guided tour (`frontend/src/components/Tour.tsx`) that opens on first launch: 11 steps that spotlight each part of the app, wait for the user where an action is needed (load an image, run a segmentation) and offer to do it for them. Skippable with a button or Esc; remembered per browser; reopened from **Tutorial** in the header.
 - Bundled real sample image `data/samples/bbbc039_u2os_hoechst_A09_s1.tif` (BBBC039, CC0) and `GET /api/samples`, `POST /api/samples/{name}` (fixed catalogue, no file paths accepted). "Try a sample image" button when no image is open.
 - Tests: `backend/tests/test_samples.py`, `frontend/src/tour.test.ts`, browser test `frontend/e2e/tour.mjs` (passes at 1440×860 and at phone width 390×844). The smoke test now starts with the tour marked done.
+
+## 2026-12-19 — v1.2.0: interface redesign
+- New structure (`docs/UI_DESIGN.md`): a toolbar with View, Display, Export and Analyse; an image library with thumbnails; the image on a black canvas with a floating zoom control; an inspector with three sections, Analyse (method cards, settings), Results (counts, the selected nucleus, population statistics, past runs) and Info (metadata, calibration); measurements, charts and cell cycle in a drawer under the image. Batch analysis moved to a sheet opened from the library.
+- Workflow: results are marked out of date when the method or settings change, and the button then reads "Analyse again"; Ctrl/⌘+Enter runs the analysis; opening an image or a sample goes straight to it. Escape closes only the topmost sheet, and the Display popover takes keyboard focus.
+- Phone (≤ 760 px): one pane at a time with a bottom tab bar. Tablet (≤ 1100 px): the library slides over the canvas.
+- Visuals: system font, follows the system light/dark setting, one accent colour, readable column names in the table, a review count that leaves out nuclei at the edge (shown separately).
+- Tests: smoke test and tutorial test rewritten for the new layout; the tutorial now has 12 steps and is reopened from the ? menu.

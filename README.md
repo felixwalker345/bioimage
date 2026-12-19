@@ -6,7 +6,7 @@ A browser-based tool for detecting, segmenting and measuring cell nuclei in 2D f
 
 BioImage is a research-support and educational tool. It is not a clinically validated diagnostic system.
 
-![A BBBC039 image (U2OS, Hoechst) segmented with StarDist: outlines, measurement charts](docs/screenshots/segmentation.png)
+![A BBBC039 image (U2OS, Hoechst) segmented with Cellpose-SAM: nuclei, results inspector and measurement table](docs/screenshots/segmentation.png)
 
 ![Cell-cycle phases from DNA content, twelve BBBC039 images pooled (StarDist)](docs/screenshots/cell_cycle_batch.png)
 
@@ -59,7 +59,7 @@ cd frontend && npm run dev
 
 Uploaded images are stored in `./workspace/` (change with `BIOIMAGE_WORKSPACE`). Nothing leaves your machine.
 
-**First time?** The app opens with a short guided tutorial. It loads a real sample image (BBBC039, U2OS nuclei), runs one analysis with you and points out each part of the screen, from checking the pixel size to exporting results. Skip it at any time, and reopen it later with **Tutorial** in the top bar.
+**First time?** The app opens with a short guided tutorial. It loads a real sample image (BBBC039, U2OS nuclei), runs one analysis with you and points out each part of the screen, from checking the pixel size to exporting results. Skip it at any time, and reopen it later from the **?** menu in the top bar.
 
 ### Optional: deep-learning methods (StarDist, Cellpose-SAM)
 

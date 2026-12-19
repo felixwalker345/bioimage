@@ -65,7 +65,7 @@ export function BatchCompare({ jobId, opened, onClose, onOpen }: Props) {
       x: medians.map((_, i) => i),
       y: medians,
       hovertemplate: 'median %{y:.4g}<extra></extra>',
-      marker: { symbol: 'line-ew', size: 34, line: { width: 3, color: '#f8f9fa' } },
+      marker: { symbol: 'line-ew', size: 34, line: { width: 3, color: '#8e8e93' } },
     })
     const unit = dist.unit && dist.unit !== '1' ? ` [${dist.unit}]` : ''
     const layout: Partial<Plotly.Layout> = {

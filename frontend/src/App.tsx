@@ -1,22 +1,19 @@
 import {
   ActionIcon,
   Alert,
-  AppShell,
-  Badge,
   Button,
-  Center,
   FileButton,
   Group,
-  NavLink,
-  ScrollArea,
+  Menu,
+  Popover,
   SegmentedControl,
   Select,
   Slider,
   Stack,
   Switch,
-  Tabs,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -43,19 +40,26 @@ import {
   getMeasurements,
   getMethods,
   layerUrl,
+  exportUrl,
   listImages,
   nucleusAt,
   nucleusByLabel,
   uploadImage,
   loadSample,
 } from './api'
-import { AnalysisPanel } from './components/AnalysisPanel'
+import { AnalysisPanel, RunStatus } from './components/AnalysisPanel'
+import { methodTitle } from './methods'
+import { ResultsInspector } from './components/ResultsInspector'
 import { BatchPanel } from './components/BatchPanel'
 import { ImageViewer } from './components/ImageViewer'
 import { MetadataPanel } from './components/MetadataPanel'
 import { ResultsPanel } from './components/ResultsPanel'
 import { Tour, type TourStep } from './components/Tour'
 import { tourWasDone } from './tour'
+
+type Pane = 'images' | 'image' | 'inspect' | 'data'
+type InspectorTab = 'analyse' | 'results' | 'info'
+const APP_VERSION = '1.2'
 
 const ACCEPT = '.tif,.tiff,.png,.jpg,.jpeg,image/tiff,image/png,image/jpeg'
 
@@ -97,7 +101,25 @@ export default function App() {
   const [overlay, setOverlay] = useState<'labels' | 'outlines' | 'mask' | 'flagged' | 'none'>('labels')
   const [overlayOpacity, setOverlayOpacity] = useState(0.9)
   const [showSeeds, setShowSeeds] = useState(false)
-  const [asideTab, setAsideTab] = useState<string | null>('analysis')
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('analyse')
+  // Phone: which single pane is showing. Tablet: whether the sidebar overlay is open.
+  const [pane, setPane] = useState<Pane>('images')
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 1100)
+  const [drawerOpen, setDrawerOpen] = useState(true)
+  const showPane = (p: Pane) => {
+    setPane(p)
+    if (p === 'images') setSidebarOpen(true)
+    else if (window.innerWidth <= 1100) setSidebarOpen(false)
+    if (p === 'data') setDrawerOpen(true)
+  }
+  const showInspector = (t: InspectorTab) => {
+    setInspectorTab(t)
+    setPane('inspect')
+  }
+  // Results go out of date when the method, its settings or the channel change after a run.
+  const settingsKey = JSON.stringify([method?.name, params, plane.channel])
+  const [ranKey, setRanKey] = useState<string | null>(null)
+  const stale = analysis !== null && ranKey !== null && ranKey !== settingsKey
 
   useEffect(() => {
     getMethods()
@@ -151,6 +173,7 @@ export default function App() {
       setPlane((p) => ({ ...p, ...result.inputs.plane as { channel: number; z: number; t: number } }))
       setAnalysis(result)
       setMeasurements(await getMeasurements(result.id))
+      setRanKey(null)
       setBaseLayer('original')
     } catch (e) {
       setAnalysisError((e as Error).message)
@@ -160,7 +183,8 @@ export default function App() {
   // Analyses run as background jobs (Phase 7): the request returns at once and the
   // browser polls for progress, so slow models never block the app.
   const analyse = async () => {
-    if (!selected || !method || !params) return
+    if (!selected || !method || !params || running) return
+    const key = settingsKey
     setRunning(true)
     setAnalysisError(null)
     setNucleus(null)
@@ -178,6 +202,9 @@ export default function App() {
       const result = await getAnalysis(item.analysis_id)
       setAnalysis(result)
       setMeasurements(await getMeasurements(result.id))
+      setRanKey(key)
+      setInspectorTab('results')
+      if (window.innerWidth <= 760) setPane('image')
       void refreshHistory(selected.id)
     } catch (e) {
       setAnalysisError((e as Error).message)
@@ -240,7 +267,10 @@ export default function App() {
         }
       }
       await refresh()
-      if (last) select(last.id)
+      if (last) {
+        select(last.id)
+        showPane('image')
+      }
     } finally {
       setUploading(false)
     }
@@ -253,12 +283,25 @@ export default function App() {
       const rec = await loadSample(name)
       await refresh()
       select(rec.id)
+      showPane('image')
     } catch (e) {
       setError(`Sample image: ${(e as Error).message}`)
     } finally {
       setUploading(false)
     }
   }
+
+  // Ctrl/⌘ + Enter analyses the current image from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        document.querySelector<HTMLButtonElement>('[data-testid="run-analysis"]')?.click()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const [tourOpen, setTourOpen] = useState(() => !tourWasDone())
   const tourSteps: TourStep[] = [
@@ -276,94 +319,106 @@ export default function App() {
         </>
       ),
       ready: selected !== null,
-      waitHint: 'Load the sample image to start, or open one of your own with Open images….',
+      waitHint: 'Load the sample image to start, or open one of your own.',
       action: { label: 'Load sample image', run: () => void openSample('bbbc039'), busy: uploading },
     },
     {
       target: 'upload-button',
-      title: 'Opening your own images',
+      onEnter: () => showPane('images'),
+      title: 'Your images',
       body: (
         <>
-          This is how you open your own files: TIFF (including multi-page and OME-TIFF), PNG or JPEG. You can also
-          drag files onto the viewer. Images stay on your computer; nothing is uploaded to the internet.
+          Open your own files here: TIFF (including multi-page and OME-TIFF), PNG or JPEG. You can also drag them
+          onto the window. Images stay on your computer and are never uploaded to the internet.
         </>
       ),
     },
     {
       target: 'viewer',
-      title: 'The image viewer',
+      onEnter: () => showPane('image'),
+      title: 'The image',
       body: (
         <>
-          Scroll to zoom and drag to pan. <b>Fit</b> shows the whole image and <b>1:1</b> shows one screen pixel
-          per image pixel. <b>Display contrast</b> only changes how the image looks on screen. The measurements
-          always use the original pixel values.
+          Scroll or pinch to zoom, and drag to move around. Double-click to fit the whole image. <b>Display</b> in
+          the toolbar changes only how the image looks on screen; measurements always use the original pixel values.
         </>
       ),
     },
     {
-      target: 'tab-metadata',
-      onEnter: () => setAsideTab('metadata'),
-      title: 'Check the metadata first',
+      target: 'inspector',
+      onEnter: () => showInspector('info'),
+      title: 'Check the pixel size first',
       body: (
         <>
-          This shows the image size, bit depth and channels, and most importantly the <b>pixel size</b>. This file
-          has no calibration, so sizes are reported in pixels. If you know your microscope's pixel size in µm, enter
-          it here and areas will also be given in µm².
+          <b>Info</b> shows the image size, bit depth and channels, and most importantly the <b>pixel size</b>. This
+          file has no calibration, so sizes are reported in pixels. If you know your microscope's pixel size in µm,
+          enter it here and areas will also be given in µm².
         </>
       ),
     },
     {
       target: 'method-select',
-      onEnter: () => setAsideTab('analysis'),
+      onEnter: () => showInspector('analyse'),
       title: 'Choose a method',
       body: (
         <>
-          <b>Cellpose-SAM</b> (the default) was the most accurate in our tests but is slow without a GPU, about
-          10–15 s per image. <b>StarDist</b> is much faster and nearly as good on typical nuclei.{' '}
-          <b>Classical watershed</b> is fully explainable and is the one the learning notebooks build step by step.
-          The defaults are a good start.
+          <b>Cellpose-SAM</b> was the most accurate in our tests but is slow without a GPU. <b>StarDist</b> is much
+          faster and nearly as good on typical nuclei. The <b>classical watershed</b> is fully explainable and is the
+          one the learning notebooks build step by step. The defaults are a good start.
         </>
       ),
     },
     {
       target: 'run-analysis',
-      onEnter: () => setAsideTab('analysis'),
-      title: 'Run the segmentation',
+      title: 'Analyse',
       body: (
         <>
-          Click <b>Run segmentation</b>. The first Cellpose-SAM run also loads the model, which can take about a
-          minute. The rest of the app keeps working while it runs.
+          Click <b>Analyse</b>. The first Cellpose-SAM run also loads the model, which can take about a minute. You
+          can keep using the app while it runs.
         </>
       ),
       ready: analysis !== null,
-      waitHint: running ? 'Running… this step unlocks when it finishes.' : 'Click Run segmentation to continue.',
-      action: { label: 'Run it for me', run: () => void analyse(), busy: running },
+      waitHint: running ? 'Analysing… this step unlocks when it finishes.' : 'Click Analyse to continue.',
+      action: { label: 'Analyse for me', run: () => void analyse(), busy: running },
     },
     {
       target: 'viewer',
+      onEnter: () => showPane('image'),
       title: 'Check the outlines by eye',
       body: (
         <>
-          Each nucleus is now filled with its own colour. Before trusting any number, look closely: are touching nuclei split,
-          and are dim ones found? Click a nucleus to select it everywhere in the app. The overlay buttons above the
-          image switch between filled nuclei, <b>Outlines</b>, the mask and <b>Flagged</b>, which marks nuclei worth a second look.
+          Each nucleus is now filled with its own colour. Before trusting any number, look closely: are touching
+          nuclei split, and are dim ones found? Click a nucleus to select it. <b>View</b> switches between the plain
+          image, filled nuclei, <b>Outlines</b> and <b>Flagged</b>, which marks nuclei worth a second look.
+        </>
+      ),
+    },
+    {
+      target: 'inspector',
+      onEnter: () => showInspector('results'),
+      title: 'The results',
+      body: (
+        <>
+          <b>Results</b> gives the count, how many nuclei to review, the nucleus you selected and statistics for the
+          whole population. Nuclei cut off by the image edge are left out of shape statistics, because their shapes
+          are incomplete.
         </>
       ),
     },
     {
       target: 'results-panel',
-      title: 'The results',
+      onEnter: () => showPane('data'),
+      title: 'Every nucleus, in detail',
       body: (
         <>
-          <b>Summary</b> gives population statistics, <b>Measurements</b> has one row per nucleus, and{' '}
-          <b>Charts</b> plots any measurement. Clicking a row or a point selects that nucleus in the image. Nuclei
-          cut off by the image edge are left out of shape measurements by default, because their shapes are
-          incomplete.
+          Below the image, <b>Measurements</b> has one row per nucleus and <b>Charts</b> plots any measurement.
+          Clicking a row or a point selects that nucleus in the image.
         </>
       ),
     },
     {
       target: 'tab-cellcycle',
+      onEnter: () => showPane('data'),
       title: 'Cell cycle',
       body: (
         <>
@@ -375,7 +430,8 @@ export default function App() {
     },
     {
       target: 'batch-panel',
-      title: 'Batch processing',
+      onEnter: () => showPane('images'),
+      title: 'Many images at once',
       body: (
         <>
           With several images open, this runs the same method and settings on all of them. Afterwards you can
@@ -388,11 +444,11 @@ export default function App() {
       title: 'Export',
       body: (
         <>
-          <b>Export CSV</b> saves the measurement table. <b>Export all (.zip)</b> also saves the label image, an
-          annotated PNG and every setting used, so the analysis can be checked or repeated later.
+          <b>Export</b> saves the measurement table as CSV, or everything as a .zip: the table, the label image, an
+          annotated picture and every setting used, so the analysis can be checked or repeated later.
           <br />
           <br />
-          That's the whole workflow. You can reopen this tour at any time with <b>Tutorial</b> in the top bar.
+          That's the whole workflow. You can reopen this tour at any time from the <b>?</b> menu.
         </>
       ),
     },
@@ -405,259 +461,383 @@ export default function App() {
   }
 
   const m = selected?.metadata
+  const flagColours = [
+    ['irregular', 'rgb(255,80,80)'],
+    ['large', 'rgb(255,150,40)'],
+    ['small', 'rgb(255,220,60)'],
+    ['saturated', 'rgb(220,90,255)'],
+  ] as const
+  const baseLayers = analysis
+    ? [
+        { value: 'original', label: 'Original image' },
+        ...(analysis.results.layers.includes('processed') ? [{ value: 'processed', label: 'After preprocessing' }] : []),
+        ...(analysis.results.layers.includes('seed_map')
+          ? [
+              {
+                value: 'seed_map',
+                label:
+                  (analysis.params as ClassicalParams).detection?.seed_source === 'distance' ? 'Distance map' : 'Seed map',
+              },
+            ]
+          : []),
+        ...(analysis.results.layers.includes('background') ? [{ value: 'background', label: 'Estimated background' }] : []),
+      ]
+    : []
+  const subtitle = m
+    ? [
+        `${m.width} × ${m.height} px`,
+        `${m.bit_depth}-bit`,
+        m.size_c > 1 ? `${m.size_c} channels` : null,
+        m.calibration.is_calibrated ? `${m.calibration.pixel_size_x!.toPrecision(3)} µm per pixel` : 'no pixel size',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : images.length > 0
+      ? `${images.length} image${images.length === 1 ? '' : 's'} open`
+      : 'Nuclei analysis for fluorescence microscopy'
+
+  const viewControl = analysis && (
+    <SegmentedControl
+      size="xs"
+      value={overlay === 'mask' ? 'labels' : overlay}
+      onChange={(v) => setOverlay(v as typeof overlay)}
+      data={[
+        { value: 'none', label: 'Image' },
+        { value: 'labels', label: 'Nuclei' },
+        { value: 'outlines', label: 'Outlines' },
+        { value: 'flagged', label: 'Flagged' },
+      ]}
+      aria-label="View"
+      data-testid="view-control"
+    />
+  )
+
+  const displayPopover = m && (
+    <Popover position="bottom-end" width={290} trapFocus returnFocus>
+      <Popover.Target>
+        <Button variant="default" size="xs" data-testid="display-button">
+          Display
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="sm">
+          <div>
+            <Text size="xs" fw={600} mb={4}>
+              Contrast
+            </Text>
+            <SegmentedControl
+              fullWidth
+              size="xs"
+              value={plane.mode}
+              onChange={(v) => setPlane((p) => ({ ...p, mode: v as ContrastMode }))}
+              data={[
+                { value: 'percentile', label: 'Auto' },
+                { value: 'full-range', label: 'Min–max' },
+                { value: 'dtype-range', label: `Full ${m.bit_depth}-bit` },
+              ]}
+            />
+            <Text size="xs" c="dimmed" mt={4}>
+              Changes only the picture on screen, never the measurements.
+            </Text>
+          </div>
+          {m.size_c > 1 && (
+            <Select
+              size="xs"
+              label="Channel"
+              data={m.channel_names.map((n, i) => ({ value: String(i), label: n }))}
+              value={String(plane.channel)}
+              onChange={(v) => changePlane({ channel: Number(v ?? 0) })}
+              allowDeselect={false}
+              comboboxProps={{ withinPortal: false }}
+            />
+          )}
+          {m.size_z > 1 && (
+            <div>
+              <Text size="xs" fw={600}>
+                Z plane {plane.z + 1} of {m.size_z}
+              </Text>
+              <Slider min={0} max={m.size_z - 1} value={plane.z} onChange={(z) => changePlane({ z })} label={null} />
+            </div>
+          )}
+          {m.size_t > 1 && (
+            <div>
+              <Text size="xs" fw={600}>
+                Time point {plane.t + 1} of {m.size_t}
+              </Text>
+              <Slider min={0} max={m.size_t - 1} value={plane.t} onChange={(t) => changePlane({ t })} label={null} />
+            </div>
+          )}
+          {analysis && (
+            <>
+              <div>
+                <Text size="xs" fw={600} mb={4}>
+                  Overlay opacity
+                </Text>
+                <Slider min={0.1} max={1} step={0.05} value={overlayOpacity} onChange={setOverlayOpacity} label={null} aria-label="Overlay opacity" />
+              </div>
+              <Switch
+                size="xs"
+                label="Show foreground mask instead of nuclei"
+                checked={overlay === 'mask'}
+                onChange={(e) => setOverlay(e.currentTarget.checked ? 'mask' : 'labels')}
+              />
+              {analysis.results.n_seeds > 0 && (
+                <Switch
+                  size="xs"
+                  label={`Show seeds (${analysis.results.n_seeds})`}
+                  checked={showSeeds}
+                  onChange={(e) => setShowSeeds(e.currentTarget.checked)}
+                />
+              )}
+              {baseLayers.length > 1 && (
+                <Select
+                  size="xs"
+                  label="Underlying image"
+                  description="Intermediate steps of the classical method"
+                  data={baseLayers}
+                  value={baseLayer}
+                  onChange={(v) => v && setBaseLayer(v as typeof baseLayer)}
+                  allowDeselect={false}
+                  comboboxProps={{ withinPortal: false }}
+                />
+              )}
+            </>
+          )}
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+
+  const openButton = (props: { size?: string; variant?: string; children?: React.ReactNode; testId?: string }) => (
+    <FileButton onChange={(f) => f.length && handleFiles(f)} accept={ACCEPT} multiple>
+      {(fb) => (
+        <Button {...fb} size={props.size ?? 'xs'} variant={props.variant ?? 'default'} loading={uploading} data-testid={props.testId}>
+          {props.children ?? 'Open images…'}
+        </Button>
+      )}
+    </FileButton>
+  )
+
+  const runLabel = running ? 'Analysing…' : stale ? 'Analyse again' : 'Analyse'
+  const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
 
   return (
-    <AppShell
-      header={{ height: 48 }}
-      navbar={{ width: 260, breakpoint: 'sm' }}
-      aside={{ width: 360, breakpoint: 'md' }}
-      padding={0}
+    <div
+      className="bi-shell"
+      data-sidebar={sidebarOpen ? 'open' : 'closed'}
+      data-pane={pane}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragOver(false)
+        void handleFiles(Array.from(e.dataTransfer.files))
+      }}
     >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Group gap="xs">
-            <Title order={4}>BioImage</Title>
-            <Badge variant="light" color="gray" size="sm" visibleFrom="sm">
-              nuclei analysis · research use only
-            </Badge>
-          </Group>
-          <Group gap="sm">
-            <Button size="compact-xs" variant="subtle" onClick={() => setTourOpen(true)} data-testid="tour-open">
-              Tutorial
-            </Button>
-            <Text size="xs" c="dimmed" visibleFrom="sm">
-              v1.1 · research use only
-            </Text>
-          </Group>
-        </Group>
-      </AppShell.Header>
-
-      <AppShell.Navbar p="sm">
-        <Stack gap="sm" h="100%">
-          <FileButton onChange={(f) => f.length && handleFiles(f)} accept={ACCEPT} multiple>
-            {(props) => (
-              <Button {...props} loading={uploading} fullWidth data-testid="upload-button">
-                Open images…
+      <header className="bi-toolbar">
+        <Tooltip label={sidebarOpen ? 'Hide images' : 'Show images'}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            className="bi-hide-phone"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? 'Hide images' : 'Show images'}
+            aria-pressed={sidebarOpen}
+          >
+            <SidebarIcon />
+          </ActionIcon>
+        </Tooltip>
+        <div className="bi-title">
+          <b data-testid="title">{selected ? selected.metadata.filename : 'BioImage'}</b>
+          <span>{subtitle}</span>
+        </div>
+        <div className="bi-hide-phone">{viewControl}</div>
+        {displayPopover}
+        {analysis && (
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <Button variant="default" size="xs" data-tour="export" data-testid="export-menu">
+                Export
               </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item component="a" href={exportUrl(analysis.id, 'csv')} data-testid="export-csv">
+                Measurements (CSV)
+              </Menu.Item>
+              <Menu.Item component="a" href={exportUrl(analysis.id, 'zip')} data-testid="export-zip">
+                Everything (.zip)
+                <Text size="xs" c="dimmed">
+                  Table, summary, label image, annotated picture and settings
+                </Text>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        )}
+        {selected && (
+          <Tooltip disabled={isPhone} label={running ? 'Analysis running' : `${runLabel} (${navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'}+Enter)`}>
+            <Button size="xs" onClick={() => void analyse()} loading={running} disabled={!method || !params} data-testid="run-analysis">
+              {runLabel}
+            </Button>
+          </Tooltip>
+        )}
+        <Menu position="bottom-end">
+          <Menu.Target>
+            <ActionIcon variant="subtle" color="gray" aria-label="Help" data-testid="help-menu">
+              <Text fw={600} size="sm">
+                ?
+              </Text>
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item onClick={() => setTourOpen(true)} data-testid="tour-open">
+              Show the tutorial
+            </Menu.Item>
+            <Menu.Item component="a" href="https://github.com/felixwalker345/bioimage#readme" target="_blank" rel="noreferrer">
+              Documentation
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Label>BioImage {APP_VERSION}. For research and learning, not for diagnosis.</Menu.Label>
+          </Menu.Dropdown>
+        </Menu>
+      </header>
+
+      <nav className="bi-sidebar" aria-label="Images">
+        <div className="bi-section-title">
+          <span>Images</span>
+          <FileButton onChange={(f) => f.length && handleFiles(f)} accept={ACCEPT} multiple>
+            {(fb) => (
+              <Tooltip label="Open images">
+                <ActionIcon {...fb} variant="subtle" color="gray" size="sm" aria-label="Open images" loading={uploading} data-testid="upload-button">
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+                    <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                </ActionIcon>
+              </Tooltip>
             )}
           </FileButton>
-          <Text size="xs" c="dimmed">
-            TIFF, multipage TIFF, OME-TIFF, PNG or JPEG. Or drop files on the viewer.
-          </Text>
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 8 }}>
           {images.length === 0 && (
-            <Button size="xs" variant="light" onClick={() => void openSample('bbbc039')} loading={uploading} data-testid="load-sample">
-              Try a sample image
-            </Button>
-          )}
-          <Text size="sm" fw={600} mt="xs">
-            Images ({images.length})
-          </Text>
-          <ScrollArea flex={1}>
-            {images.map((img) => (
-              <NavLink
-                key={img.id}
-                active={img.id === selectedId}
-                onClick={() => select(img.id)}
-                label={img.metadata.filename}
-                description={`${img.metadata.width}×${img.metadata.height} · ${img.metadata.dtype}`}
-                rightSection={
-                  <ActionIcon
-                    size="sm"
-                    variant="subtle"
-                    color="gray"
-                    aria-label={`Remove ${img.metadata.filename}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      void remove(img.id)
-                    }}
-                  >
-                    ×
-                  </ActionIcon>
-                }
-              />
-            ))}
-          </ScrollArea>
-          <BatchPanel
-            images={images}
-            method={method}
-            params={params}
-            channel={plane.channel}
-            onOpen={(imageId, analysisId) => void openFromBatch(imageId, analysisId)}
-          />
-        </Stack>
-      </AppShell.Navbar>
-
-      <AppShell.Main h="100dvh">
-        <Stack
-          gap={0}
-          h="calc(100dvh - 48px)"
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragOver(true)
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragOver(false)
-            void handleFiles(Array.from(e.dataTransfer.files))
-          }}
-          style={{ outline: dragOver ? '2px dashed var(--mantine-color-cyan-5)' : undefined }}
-        >
-          {error && (
-            <Alert color="red" withCloseButton onClose={() => setError(null)} m="sm" data-testid="error">
-              {error}
-            </Alert>
-          )}
-          {selected && m ? (
             <>
-              <Group px="sm" py={6} gap="lg" bg="dark.7" wrap="wrap" data-tour="viewer-controls">
-                {m.size_c > 1 && (
-                  <Select
-                    size="xs"
-                    w={160}
-                    label="Channel"
-                    data={m.channel_names.map((n, i) => ({ value: String(i), label: n }))}
-                    value={String(plane.channel)}
-                    onChange={(v) => changePlane({ channel: Number(v ?? 0) })}
-                    allowDeselect={false}
-                  />
-                )}
-                {m.size_z > 1 && (
-                  <Stack gap={2} w={180}>
-                    <Text size="xs">
-                      Z plane {plane.z + 1} / {m.size_z}
+              <Text size="xs" c="dimmed" px="md" className="bi-hide-phone">
+                No images yet.
+              </Text>
+              <Stack className="bi-phone-only" gap="sm" p="md">
+                <Title order={3}>Open microscope images</Title>
+                <Text size="sm" c="dimmed">
+                  Fluorescence images of stained nuclei, as TIFF, OME-TIFF, PNG or JPEG. They stay on this device.
+                </Text>
+                {openButton({ size: 'md', variant: 'filled' })}
+                <Button size="md" variant="default" onClick={() => void openSample('bbbc039')} loading={uploading} data-testid="load-sample-phone">
+                  Try a sample image
+                </Button>
+              </Stack>
+            </>
+          )}
+          {images.map((img) => (
+            <div
+              key={img.id}
+              className="bi-image-row"
+              role="button"
+              tabIndex={0}
+              aria-current={img.id === selectedId}
+              onClick={() => {
+                select(img.id)
+                showPane('image')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  select(img.id)
+                  showPane('image')
+                }
+              }}
+            >
+              <img src={displayUrl(img.id, { channel: 0, z: 0, t: 0, mode: 'percentile' })} alt="" loading="lazy" />
+              <div style={{ minWidth: 0 }}>
+                <b title={img.metadata.filename}>{img.metadata.filename}</b>
+                <span>
+                  {img.metadata.width} × {img.metadata.height}, {img.metadata.bit_depth}-bit
+                </span>
+              </div>
+              <Tooltip label="Remove from list">
+                <ActionIcon
+                  className="bi-remove"
+                  size="sm"
+                  variant="subtle"
+                  color="gray"
+                  aria-label={`Remove ${img.metadata.filename}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    void remove(img.id)
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                    <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </ActionIcon>
+              </Tooltip>
+            </div>
+          ))}
+        </div>
+        {images.length >= 2 && (
+          <div className="bi-pane-foot">
+            <BatchPanel
+              images={images}
+              method={method}
+              params={params}
+              channel={plane.channel}
+              onOpen={(imageId, analysisId) => {
+                showPane('image')
+                void openFromBatch(imageId, analysisId)
+              }}
+            />
+          </div>
+        )}
+      </nav>
+
+      <main className="bi-centre">
+        {error && (
+          <Alert
+            color="red"
+            withCloseButton
+            onClose={() => setError(null)}
+            m="sm"
+            data-testid="error"
+            style={{ position: 'absolute', zIndex: 20, left: '50%', transform: 'translateX(-50%)', maxWidth: 520 }}
+          >
+            {error}
+          </Alert>
+        )}
+        {selected && m ? (
+          <>
+            <div className="bi-canvas">
+              {analysis && (
+                <div className="bi-phone-only" style={{ position: 'absolute', top: 10, left: 0, right: 0, zIndex: 3, display: 'flex', justifyContent: 'center' }}>
+                  {viewControl}
+                </div>
+              )}
+              {analysis && overlay === 'flagged' && (
+                <div className="bi-card" data-testid="flag-legend" style={{ position: 'absolute', top: isPhone ? 54 : 12, left: 12, zIndex: 3, background: 'var(--bi-glass)', backdropFilter: 'blur(20px)', padding: '8px 10px' }}>
+                  {flagColours.map(([flag, colour]) => (
+                    <Text key={flag} size="xs">
+                      <span style={{ color: colour }}>■</span> {flag} ({analysis.results.summary.flag_counts?.[flag] ?? 0})
                     </Text>
-                    <Slider
-                      size="sm"
-                      min={0}
-                      max={m.size_z - 1}
-                      value={plane.z}
-                      onChange={(z) => changePlane({ z })}
-                      label={null}
-                    />
-                  </Stack>
-                )}
-                {m.size_t > 1 && (
-                  <Stack gap={2} w={180}>
-                    <Text size="xs">
-                      Time point {plane.t + 1} / {m.size_t}
-                    </Text>
-                    <Slider
-                      size="sm"
-                      min={0}
-                      max={m.size_t - 1}
-                      value={plane.t}
-                      onChange={(t) => changePlane({ t })}
-                      label={null}
-                    />
-                  </Stack>
-                )}
-                <Stack gap={2}>
-                  <Text size="xs">Display contrast</Text>
-                  <SegmentedControl
-                    size="xs"
-                    value={plane.mode}
-                    onChange={(v) => setPlane((p) => ({ ...p, mode: v as ContrastMode }))}
-                    data={[
-                      { value: 'percentile', label: 'Auto (0.5–99.5%)' },
-                      { value: 'full-range', label: 'Min–max' },
-                      { value: 'dtype-range', label: `Full ${m.bit_depth}-bit` },
-                    ]}
-                  />
-                </Stack>
-                {analysis && (
-                  <>
-                    <Stack gap={2}>
-                      <Text size="xs">Image layer</Text>
-                      <SegmentedControl
-                        size="xs"
-                        value={baseLayer}
-                        onChange={(v) => setBaseLayer(v as typeof baseLayer)}
-                        data={[
-                          { value: 'original', label: 'Original' },
-                          ...(analysis.results.layers.includes('processed')
-                            ? [{ value: 'processed', label: 'Processed' }]
-                            : []),
-                          ...(analysis.results.layers.includes('seed_map')
-                            ? [
-                                {
-                                  value: 'seed_map',
-                                  label:
-                                    (analysis.params as ClassicalParams).detection?.seed_source === 'distance'
-                                      ? 'Distance map'
-                                      : 'Seed map',
-                                },
-                              ]
-                            : []),
-                          ...(analysis.results.layers.includes('background')
-                            ? [{ value: 'background', label: 'Background' }]
-                            : []),
-                        ]}
-                      />
-                    </Stack>
-                    <Stack gap={2}>
-                      <Text size="xs">Overlay</Text>
-                      <SegmentedControl
-                        size="xs"
-                        value={overlay}
-                        onChange={(v) => setOverlay(v as typeof overlay)}
-                        data={[
-                          { value: 'labels', label: 'Nuclei' },
-                          { value: 'outlines', label: 'Outlines' },
-                          { value: 'mask', label: 'Mask' },
-                          { value: 'flagged', label: 'Flagged' },
-                          { value: 'none', label: 'None' },
-                        ]}
-                      />
-                      {overlay === 'flagged' && (
-                        <Text size="xs" data-testid="flag-legend">
-                          {(
-                            [
-                              ['irregular', 'rgb(255,80,80)'],
-                              ['large', 'rgb(255,150,40)'],
-                              ['small', 'rgb(255,220,60)'],
-                              ['saturated', 'rgb(220,90,255)'],
-                            ] as const
-                          ).map(([flag, colour]) => (
-                            <span key={flag} style={{ color: colour, marginRight: 8 }}>
-                              ■ {flag} ({analysis.results.summary.flag_counts?.[flag] ?? 0})
-                            </span>
-                          ))}
-                          <span style={{ opacity: 0.7 }}>border-touching nuclei are not highlighted</span>
-                        </Text>
-                      )}
-                    </Stack>
-                    <Stack gap={4}>
-                      <Text size="xs">Opacity</Text>
-                      <Slider
-                        size="xs"
-                        w={90}
-                        min={0.1}
-                        max={1}
-                        step={0.05}
-                        value={overlayOpacity}
-                        onChange={setOverlayOpacity}
-                        label={null}
-                        aria-label="Overlay opacity"
-                      />
-                    </Stack>
-                    <Switch
-                      size="xs"
-                      label={`Seeds (${analysis.results.n_seeds})`}
-                      checked={showSeeds}
-                      onChange={(e) => setShowSeeds(e.currentTarget.checked)}
-                    />
-                  </>
-                )}
-              </Group>
-              <div style={{ flex: 1, minHeight: 0 }}>
+                  ))}
+                  <Text size="xs" c="dimmed">
+                    Nuclei at the edge are not marked.
+                  </Text>
+                </div>
+              )}
+              <div style={{ position: 'absolute', inset: 0 }}>
                 <ImageViewer
                   key={selected.id}
-                  src={
-                    analysis && baseLayer !== 'original'
-                      ? layerUrl(analysis.id, baseLayer)
-                      : displayUrl(selected.id, plane)
-                  }
+                  src={analysis && baseLayer !== 'original' ? layerUrl(analysis.id, baseLayer) : displayUrl(selected.id, plane)}
                   overlaySrc={analysis && overlay !== 'none' ? layerUrl(analysis.id, overlay) : null}
                   overlayOpacity={overlayOpacity}
                   points={analysis && showSeeds ? analysis.seeds : null}
@@ -668,83 +848,173 @@ export default function App() {
                   calibration={m.calibration}
                 />
               </div>
-              {analysis && measurements && (
-                <div style={{ height: 310, borderTop: '1px solid var(--mantine-color-dark-4)' }}>
-                  <ResultsPanel
-                    analysisId={analysis.id}
-                    table={measurements}
-                    summary={analysis.results.summary}
-                    calibrated={m.calibration.is_calibrated}
-                    selectedLabel={nucleus?.label ?? null}
-                    onSelect={selectLabel}
-                  />
-                </div>
-              )}
-            </>
-          ) : (
-            <Center flex={1}>
-              <Stack align="center" gap="xs">
-                <Text c="dimmed">No image selected.</Text>
+            </div>
+            {analysis && measurements && (
+              <section className="bi-drawer" data-open={drawerOpen} aria-label="Measurements">
+                <ResultsPanel
+                  analysisId={analysis.id}
+                  table={measurements}
+                  calibrated={m.calibration.is_calibrated}
+                  selectedLabel={nucleus?.label ?? null}
+                  onSelect={selectLabel}
+                  open={drawerOpen}
+                  onToggle={() => setDrawerOpen(!drawerOpen)}
+                />
+              </section>
+            )}
+            {!analysis && pane === 'data' && (
+              <div className="bi-empty">
                 <Text c="dimmed" size="sm">
-                  Open a microscopy image, or drop one here.
+                  Analyse an image to see its measurements here.
                 </Text>
-              </Stack>
-            </Center>
-          )}
-        </Stack>
-      </AppShell.Main>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="bi-empty">
+            <div className="bi-drop" data-over={dragOver}>
+              <Title order={3} mb={6}>
+                Open microscope images
+              </Title>
+              <Text size="sm" c="dimmed" mb="lg">
+                Fluorescence images of stained nuclei, as TIFF, OME-TIFF, PNG or JPEG. Drop them here or choose them.
+                They stay on this computer.
+              </Text>
+              <Group justify="center" gap="sm">
+                {openButton({ size: 'sm', variant: 'filled', testId: 'empty-open' })}
+                <Button size="sm" variant="default" onClick={() => void openSample('bbbc039')} loading={uploading} data-testid="load-sample">
+                  Try a sample image
+                </Button>
+              </Group>
+            </div>
+          </div>
+        )}
+      </main>
 
-      <AppShell.Aside p="sm">
-        {selected ? (
-          <Tabs value={asideTab} onChange={setAsideTab} h="100%" style={{ display: 'flex', flexDirection: 'column' }}>
-            <Tabs.List>
-              <Tabs.Tab value="analysis">Analysis</Tabs.Tab>
-              <Tabs.Tab value="metadata" data-tour="tab-metadata">
-                Metadata
-              </Tabs.Tab>
-            </Tabs.List>
-            <ScrollArea flex={1} pt="sm">
-              <Tabs.Panel value="analysis" pb="lg">
-                {method && params ? (
+      <aside className="bi-inspector" data-tour="inspector" aria-label="Inspector">
+        {selected && m ? (
+          <>
+            <div className="bi-pane-head">
+              <SegmentedControl
+                fullWidth
+                size="xs"
+                value={inspectorTab}
+                onChange={(v) => setInspectorTab(v as InspectorTab)}
+                data={[
+                  { value: 'analyse', label: 'Analyse' },
+                  { value: 'results', label: 'Results', disabled: !analysis },
+                  { value: 'info', label: 'Info' },
+                ]}
+                data-testid="inspector-tabs"
+              />
+            </div>
+            <div className="bi-pane-body">
+              {inspectorTab === 'analyse' &&
+                (method && params ? (
                   <AnalysisPanel
                     methods={methods}
                     onMethodChange={(name) => {
-                      const m = methods.find((x) => x.name === name)
-                      if (m) setMethod(m)
+                      const mm = methods.find((x) => x.name === name)
+                      if (mm) setMethod(mm)
                     }}
                     method={method}
                     params={params}
                     onChange={setParams}
-                    onRun={analyse}
                     onReset={() => setParams(method.defaults)}
-                    running={running}
-                    result={analysis}
-                    error={analysisError}
-                    calibration={selected.metadata.calibration}
-                    nucleus={nucleus}
-                    job={job}
-                    history={history}
-                    onOpenAnalysis={(id) => void openAnalysis(id)}
-                    onCancel={() => job && void cancelJob(job.id)}
                   />
                 ) : (
                   <Text size="sm" c="dimmed">
-                    Loading analysis settings…
+                    Loading methods…
                   </Text>
-                )}
-              </Tabs.Panel>
-              <Tabs.Panel value="metadata" pb="lg">
+                ))}
+              {inspectorTab === 'results' && analysis && (
+                <ResultsInspector
+                  result={analysis}
+                  calibration={m.calibration}
+                  nucleus={nucleus}
+                  history={history}
+                  stale={stale}
+                  reviewCount={
+                    measurements
+                      ? measurements.rows.filter((r) => String(r.qc_flags ?? '').split(';').some((f) => f && f !== 'border')).length
+                      : null
+                  }
+                  methodTitle={methodTitle(methods.find((x) => x.name === analysis.params.method) ?? { name: analysis.params.method, title: analysis.params.method })}
+                  onOpenAnalysis={(id) => void openAnalysis(id)}
+                />
+              )}
+              {inspectorTab === 'info' && (
                 <MetadataPanel record={selected} onSetCalibration={(v) => void changeCalibration(v)} />
-              </Tabs.Panel>
-            </ScrollArea>
-          </Tabs>
+              )}
+            </div>
+            {(running || analysisError) && (
+              <div className="bi-pane-foot">
+                {running && method && <RunStatus job={job} method={method} onCancel={() => job && void cancelJob(job.id)} />}
+                {analysisError && (
+                  <Alert color="red" p="xs" data-testid="analysis-error">
+                    <Text size="xs">{analysisError}</Text>
+                  </Alert>
+                )}
+              </div>
+            )}
+          </>
         ) : (
-          <Text size="sm" c="dimmed">
-            Open an image to see its metadata and analysis settings.
-          </Text>
+          <div className="bi-pane-body">
+            <Text size="sm" c="dimmed">
+              Open an image to choose a method and see its details.
+            </Text>
+          </div>
         )}
-      </AppShell.Aside>
+      </aside>
+
+      <nav className="bi-tabbar" aria-label="Sections">
+        {(
+          [
+            ['images', 'Images', true],
+            ['image', 'Image', !!selected],
+            ['inspect', 'Analysis', !!selected],
+            ['data', 'Data', !!analysis],
+          ] as const
+        ).map(([p, label, enabled]) => (
+          <button key={p} aria-current={pane === p ? 'page' : undefined} disabled={!enabled} onClick={() => showPane(p)} data-testid={`tab-${p}`}>
+            <TabIcon pane={p} />
+            {label}
+          </button>
+        ))}
+      </nav>
       {tourOpen && <Tour steps={tourSteps} onClose={() => setTourOpen(false)} />}
-    </AppShell>
+    </div>
+  )
+}
+
+function SidebarIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M6 3v10" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  )
+}
+
+function TabIcon({ pane }: { pane: Pane }) {
+  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
+      {pane === 'images' && (
+        <>
+          <rect x="3" y="5" width="12" height="12" rx="2" {...common} />
+          <path d="M7 3h10a2 2 0 0 1 2 2v10" {...common} />
+        </>
+      )}
+      {pane === 'image' && (
+        <>
+          <circle cx="8" cy="9" r="3" {...common} />
+          <circle cx="14.5" cy="13" r="3.5" {...common} />
+          <circle cx="8.5" cy="15.5" r="1.8" {...common} />
+        </>
+      )}
+      {pane === 'inspect' && <path d="M4 6h14M4 11h14M4 16h9M15 14.5l2 2 3-4" {...common} />}
+      {pane === 'data' && <path d="M4 18V9M9 18V4M14 18v-7M19 18v-4" {...common} />}
+    </svg>
   )
 }
