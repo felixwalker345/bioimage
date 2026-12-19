@@ -1,0 +1,6 @@
+condition,correction,precision,recall,f1,ap,mean_iou,splits,merges
+original,params as given,0.9834,0.9454,0.964,0.8028,0.9272,25,67
+gaussian noise sd=50,params as given,0.9864,0.9435,0.9645,0.7987,0.9249,28,58
+signal x0.25 + noise sd=10,params as given,0.9862,0.9445,0.9649,0.8016,0.926,27,60
+blur sigma=3.0,params as given,0.9888,0.9284,0.9576,0.7547,0.9074,12,79
+illumination ramp 5.0x median,params as given,0.9819,0.9456,0.9634,0.7891,0.9213,41,49

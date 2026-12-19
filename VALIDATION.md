@@ -117,21 +117,21 @@ The classical method draws outlines ~4 % too small and StarDist ~4 % too large (
 | original | 0.883 | 0.955 | 0.964 |
 | gaussian noise sd=10 | 0.874 | 0.955 | not run |
 | gaussian noise sd=25 | 0.855 | 0.955 | not run |
-| gaussian noise sd=50 | 0.834 | 0.953 | pending |
+| gaussian noise sd=50 | 0.834 | 0.953 | 0.964 |
 | signal x0.5 + noise sd=10 | 0.862 | 0.955 | not run |
-| signal x0.25 + noise sd=10 | 0.842 | 0.955 | pending |
+| signal x0.25 + noise sd=10 | 0.842 | 0.955 | 0.965 |
 | blur sigma=1.5 | 0.879 | 0.953 | not run |
-| blur sigma=3.0 | 0.853 | 0.945 | pending |
+| blur sigma=3.0 | 0.853 | 0.945 | 0.958 |
 | illumination ramp 2.0x median | 0.851 (with background subtraction: 0.842) | 0.953 | not run |
-| illumination ramp 5.0x median | 0.557 (with background subtraction: 0.887) | 0.886 | pending |
+| illumination ramp 5.0x median | 0.557 (with background subtraction: 0.887) | 0.886 | 0.963 |
 
-Cellpose-SAM cells marked pending are still running (CPU only; ~10 min per condition).
+Cellpose-SAM was run on five conditions only (~10 min each on this CPU); "not run" cells were skipped, not failed. Raw values: `validation/results/stress_validation_*_not_in_dsb.csv`.
 
 **Interpretation.**
 - Both pretrained networks are clearly and consistently better than the classical method on this dataset: about half the missed nuclei, far fewer merges, and tighter outlines (AP +0.12 to +0.16). The gain is not an artefact of training-data overlap.
 - Cellpose-SAM is slightly better than StarDist (F1 +0.006, AP +0.04), mainly by finding more nuclei, but is ~50 times slower on this CPU and its weights are non-commercial.
 - StarDist is nearly insensitive to added noise and weak signal, because it normalises each image by percentiles and has learned what nuclei look like at many noise levels. The classical method's single threshold is not.
-- Strong uneven illumination still hurts StarDist (F1 0.955 → 0.886); the classical method with background subtraction reaches the same level (0.887).
+- Strong uneven illumination still hurts StarDist (F1 0.955 → 0.886); the classical method with background subtraction reaches the same level (0.887). Cellpose-SAM is unaffected by every degradation tested (F1 0.958–0.965), so for poor-quality images it is the safest choice.
 - Nothing here shows how any of the three methods performs on other cell types or microscopes.
 
 **Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image.
