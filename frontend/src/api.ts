@@ -205,7 +205,9 @@ export interface MethodInfo {
 
 export const isClassical = (name: string) => name === 'classical-watershed'
 
-export const DEFAULT_METHOD = 'stardist'  // decision D6 (Felix, 2026-12-19)
+// Preferred default methods, best first: the first one that is installed is selected.
+// D7 (Felix, 2026-12-19, after the BBBC038 check): Cellpose-SAM; replaces D6 (StarDist).
+export const DEFAULT_METHODS = ['cellpose', 'stardist', 'classical-watershed']
 
 export interface SegmentationResult {
   id: string

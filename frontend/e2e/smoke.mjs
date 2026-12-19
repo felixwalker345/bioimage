@@ -38,12 +38,14 @@ await page.screenshot({ path: `${shots}/01_ome_tiff.png` })
 
 // segmentation on channel 0 (Phases 2-3)
 await page.getByRole('tab', { name: 'Analysis' }).click()
-// StarDist is the default method when installed (decision D6); the classical checks
+// Cellpose-SAM is the default method when installed (decision D7), else StarDist; the classical checks
 // below select the classical method explicitly.
 const methodSelect = page.getByTestId('method-select')
 const stardistAvailable = (await page.request.get(base + '/api/methods').then((r) => r.json()))
   .some((m) => m.name === 'stardist' && m.available)
-if (stardistAvailable) check((await methodSelect.inputValue()).startsWith('StarDist'), 'StarDist is the default method')
+const available = (await page.request.get(base + '/api/methods').then((r) => r.json())).filter((m) => m.available).map((m) => m.name)
+const expectedDefault = available.includes('cellpose') ? 'Cellpose-SAM' : available.includes('stardist') ? 'StarDist' : 'Classical'
+check((await methodSelect.inputValue()).startsWith(expectedDefault), `${expectedDefault} is the default method`)
 await methodSelect.click()
 await page.getByRole('option', { name: /^Classical/ }).click()
 await page.getByTestId('run-analysis').click()
@@ -106,6 +108,19 @@ check(csv.trim().split('\n').length === nObj + 1, 'CSV export has a header and o
 const zip = await page.request.get(base + (await page.getByTestId('export-zip').getAttribute('href')))
 check(zip.ok() && (await zip.body()).length > 1000, 'ZIP export downloads')
 await page.getByRole('tab', { name: 'Summary' }).click()
+
+// default method (D7): Cellpose-SAM, when installed. Slow on CPU, so run once only.
+if (available.includes('cellpose')) {
+  await methodSelect.click()
+  await page.getByRole('option', { name: /^Cellpose-SAM/ }).click()
+  await page.getByTestId('run-analysis').click()
+  await page.waitForFunction(() => document.querySelector('[data-testid=result-method]')?.textContent === 'cellpose', null, { timeout: 300000 })
+  const nCp = Number(await page.getByTestId('n-objects').textContent())
+  check(Math.abs(nCp - 60) <= 6, `Cellpose-SAM segments the synthetic image (${nCp} nuclei, 60 true)`)
+  await page.screenshot({ path: `${shots}/14_cellpose.png` })
+  await methodSelect.click()
+  await page.getByRole('option', { name: /^Classical/ }).click()
+}
 
 // deep-learning method (Phase 6), when installed
 if (stardistAvailable) {

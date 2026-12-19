@@ -24,7 +24,7 @@ import {
   type ContrastMode,
   type ImageRecord,
   type MeasurementTable,
-  DEFAULT_METHOD,
+  DEFAULT_METHODS,
   type MethodInfo,
   type MethodParams,
   type NucleusInfo,
@@ -102,7 +102,11 @@ export default function App() {
         setMethods(list)
         setParamsBy(Object.fromEntries(list.map((m) => [m.name, m.defaults])))
         const usable = list.filter((m) => m.available)
-        setMethod(usable.find((m) => m.name === DEFAULT_METHOD) ?? usable[0] ?? list[0])
+        setMethod(
+          DEFAULT_METHODS.map((n) => usable.find((m) => m.name === n)).find((m) => m !== undefined) ??
+            usable[0] ??
+            list[0],
+        )
       })
       .catch(() => {
         /* backend unreachable: reported by refresh() */

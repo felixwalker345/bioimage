@@ -134,7 +134,7 @@ Cellpose-SAM was run on five conditions only (~10 min each on this CPU); "not ru
 - Strong uneven illumination still hurts StarDist (F1 0.955 → 0.886); the classical method with background subtraction reaches the same level (0.887). Cellpose-SAM is unaffected by every degradation tested (F1 0.958–0.965), so for poor-quality images it is the safest choice.
 - Nothing here shows how any of the three methods performs on other cell types or microscopes.
 
-**Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image.
+**Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image. *Superseded by D7 after the BBBC038 check below.*
 
 ## Generalisation: BBBC038 (second dataset, 2026-12-19)
 **Question:** do the BBBC039 results hold on images from other labs, cell types, stains and magnifications?
@@ -173,6 +173,8 @@ Per-image F1 (faint points) and pooled F1 (bars) by nucleus-size group. Classica
 - All methods are worse on BBBC038 than on BBBC039. **A benchmark on one dataset overstates accuracy on new images**; the BBBC039 numbers should not be quoted as general performance.
 - The ranking holds: Cellpose-SAM ≥ StarDist ≫ classical. The gap between the two networks widens (0.006 → 0.047), mostly on images of large nuclei, where StarDist's fixed scale hurts and Cellpose-SAM (trained to be size-invariant) does not. Contamination may flatter Cellpose-SAM.
 - The classical method's failure is dominated by merges in crowded images of small nuclei; tuning on BBBC039 did not transfer (0.659 → 0.650).
+**Decision (D7, Felix, 2026-12-19):** Cellpose-SAM becomes the app's default method (StarDist, then classical, if it is not installed), accepting its speed (~10–15 s per image on CPU) and non-commercial weights.
+
 - Stage 1 test scores are lower for every method and AP is low (0.19–0.41) even when F1 is reasonable, consistent with coarser annotations in that set; this was not investigated further.
 
 ## Do QC flags point at real errors? (Phase 7)

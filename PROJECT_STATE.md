@@ -3,12 +3,12 @@
 _Last updated: 2026-12-19_
 
 ## Current phase
-**Phase 7 — refinement: complete, including the polish Felix chose on 2026-12-19** (job cancel, flagged-nuclei overlay, per-image comparison chart, large-image performance). StarDist is the default method (D6). Generalisation check on BBBC038 done 2026-12-19 (Felix chose it before Phase 8): F1 classical 0.66, StarDist 0.84, Cellpose-SAM 0.89 on 137 fluorescence images; StarDist weak on large nuclei (VALIDATION.md).
+**Phase 7 — refinement: complete, including the polish Felix chose on 2026-12-19** (job cancel, flagged-nuclei overlay, per-image comparison chart, large-image performance). Cellpose-SAM is the default method (D7, replacing D6's StarDist). Generalisation check on BBBC038 done 2026-12-19 (Felix chose it before Phase 8): F1 classical 0.66, StarDist 0.84, Cellpose-SAM 0.89 on 137 fluorescence images; StarDist weak on large nuclei (VALIDATION.md).
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG. Analyses run as background jobs with a progress indicator; a Batch section analyses all loaded images with the same settings (per-image table, combined CSV/ZIP); each nucleus carries QC flags; the pixel size can be entered by hand; past runs of an image can be reopened.
 
-The Analysis tab has a method picker: StarDist (default when the `ml` extra is installed), classical watershed, Cellpose-SAM; deep-learning methods show their model settings, and only layers the method produces are offered.
+The Analysis tab has a method picker: Cellpose-SAM (default when the `ml` extra is installed, else StarDist, else classical), StarDist, classical watershed; deep-learning methods show their model settings, and only layers the method produces are offered.
 
 Phase 7 polish (2026-12-19): running jobs can be cancelled (they stop after the current image); a "Flagged" overlay colours nuclei by QC flag with per-flag counts; "Compare images" after a batch shows every nucleus of one measurement per image as a strip plot with medians (border nuclei excluded by default; click a point to open that image); an 8.7-megapixel image (2080 × 4176, 2 358 nuclei) analyses in ~8 s classical / ~11 s StarDist, StarDist tiles large images automatically.
 
@@ -46,7 +46,8 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - D4 v1 scope: 2D fluorescence nuclear stains.
 - D5 BBBC hosts allowed in the sandbox network (Felix, 2026-12-18).
 - Phase 6 scope: benchmark both Cellpose-SAM and StarDist, as an optional `ml` extra (Felix, 2026-12-18). huggingface.co and us.aws.cdn.hf.co allowed for Cellpose weights (Felix).
-- D6 Default method: StarDist; classical and Cellpose-SAM selectable (Felix, 2026-12-19).
+- D6 Default method: StarDist; classical and Cellpose-SAM selectable (Felix, 2026-12-19). Superseded by D7.
+- D7 Default method: Cellpose-SAM, chosen by Felix on 2026-12-19 after the BBBC038 check (most accurate, F1 0.89 vs 0.84, and robust to nucleus size), accepting ~10-15 s per image on CPU, a ~1 min first model load and non-commercial weights. Fallback when not installed: StarDist, then classical.
 
 ## Architectural decisions in force
 - Engine is a standalone package; web app, notebooks, benchmarks call it.
@@ -73,6 +74,7 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Split/merge counts now use a containment rule (changed in Phase 5; the IoU ≥ 0.1 rule missed clumps).
 - Uneven illumination badly hurts the default (no background correction) setting; background subtraction fixes it (VALIDATION.md stress tests).
 - Accuracy on new images is lower than on BBBC039: on BBBC038 F1 classical 0.66, StarDist 0.84, Cellpose-SAM 0.89. StarDist drops to 0.80 on images whose nuclei are ≥ 40 px across (0.91 if the image is rescaled using the true size; automatic size estimation did not help). Cellpose-SAM's BBBC038 scores may be flattered by training-data overlap.
+- With Cellpose-SAM as default, a batch of 100 images takes ~20 min on this CPU; StarDist (~0.3 s per image) is the fast alternative, with lower accuracy on large nuclei.
 - Jobs run one at a time in one worker thread; a long Cellpose-SAM batch delays later single-image runs. Cancel stops a job only between images, not inside one (a single Cellpose-SAM image still runs to the end).
 - Batch uses the current channel for every image and z = t = 0.
 - The `ml` extra is large (~8 GB in this sandbox, CUDA PyTorch wheels); `uv run` without `--extra ml` silently uninstalls it.
@@ -80,7 +82,6 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Whole image is held in memory; very large images (> few GB) are not supported. Measured cost: segmentation ~0.3 s per megapixel (classical), measurement ~1.7 ms per nucleus (the largest share on crowded images), so 10 000 nuclei take ~17 s to measure. The measurement table renders every row (no virtual scrolling); fine at ~2 400 rows, untested beyond.
 
 ## Immediate next actions
-1. Ask Felix whether to change the default method or add an "expected nucleus diameter" setting for StarDist, given the BBBC038 result.
-2. Phase 8 extensions (e.g. DNA-content / cell-cycle staging from integrated intensity).
-3. Warn when the background varies strongly across the image.
-4. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
+1. Phase 8 extensions (e.g. DNA-content / cell-cycle staging from integrated intensity).
+2. Warn when the background varies strongly across the image.
+3. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.

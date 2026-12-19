@@ -142,8 +142,10 @@ class CellposeMethod:
     title: ClassVar[str] = "Cellpose-SAM (pretrained, deep learning)"
     description: ClassVar[str] = (
         "Pretrained generalist network predicting flows towards each object's centre. "
-        "Handles irregular shapes and varied images; slow on CPU (tens of seconds per "
-        "image). Model weights are for non-commercial use."
+        "Most accurate method in our tests, and the only one that kept its accuracy on "
+        "large nuclei (VALIDATION.md). Slow without a GPU: about 10-15 s per image here, "
+        "plus about a minute to load the model on the first run. Model weights are for "
+        "non-commercial use."
     )
     Params = CellposeParams
 

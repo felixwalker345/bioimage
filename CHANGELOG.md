@@ -63,3 +63,7 @@
 - `scripts/run_benchmark.py generalise`; results for classical (defaults and tuned), StarDist and Cellpose-SAM on 137 BBBC038 fluorescence test images; nucleus-size breakdown and figure; StarDist rescaling experiments (`scripts/experiment_stardist_rescale*.py`).
 - VALIDATION.md section and notebook 05 section 6.
 
+## 2026-12-19 — Default method: Cellpose-SAM (D7)
+- The app selects Cellpose-SAM by default (fallback StarDist, then classical), following the BBBC038 result; method description and run-status hint state its speed and first-run model load.
+- Smoke test checks the default and runs Cellpose-SAM once on the synthetic image (60 of 60 nuclei).
+

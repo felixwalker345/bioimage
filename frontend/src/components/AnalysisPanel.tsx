@@ -63,7 +63,8 @@ function RunStatus({ job, method, onCancel }: { job: Job | null; method: MethodI
             ? 'Waiting for the previous job…'
             : `Running ${method.title}…`}{' '}
         {secs} s
-        {!isClassical(method.name) && secs > 5 && ' (the first run loads the model; Cellpose-SAM takes ~15 s per image on a CPU)'}
+        {method.name === 'cellpose' && secs > 3 && ' (the first run loads the model, about a minute; after that about 10–15 s per image on a CPU)'}
+        {method.name === 'stardist' && secs > 5 && ' (the first run loads the model)'}
       </Text>
       <Button size="compact-xs" variant="default" onClick={onCancel} disabled={!job || job.cancel_requested} data-testid="cancel-run">
         Cancel
