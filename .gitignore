@@ -7,3 +7,4 @@ workspace/
 data/benchmarks/
 .ipynb_checkpoints/
 .DS_Store
+frontend/e2e/screenshots/
