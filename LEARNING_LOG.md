@@ -90,3 +90,14 @@
 
 **Try it**
 - Open `validation/results/test_tuned_per_image.csv`, find the image with the lowest F1, load `data/benchmarks/BBBC039/images/<name>.tif` in the app and see why.
+
+## 2026-12-19 — Phase 6: deep learning vs classical
+**Notebook:** `notebooks/05_deep_learning_comparison.ipynb`
+
+**Concepts introduced**
+- **Learned vs hand-written rules.** A network learns what a nucleus looks like from annotated examples instead of a threshold and a distance rule.
+- **Richer outputs separate touching objects.** StarDist predicts star-convex polygons (centre probability + 32 ray distances); Cellpose predicts flows pointing to each object's centre.
+- **Pretrained models and generalisation.** Using published weights without retraining tests how well a model transfers to new images.
+- **Training/test contamination.** 43 of the 200 BBBC039 images are also in the DSB 2018 data used to train StarDist. Scores must exclude them; checking this needed only image correlation.
+- **Paired comparison.** Comparing methods image by image (and bootstrapping over images) shows whether a difference is consistent, not just whether the averages differ.
+- **The full cost of a method:** install size, CPU time, licence of the weights, and explainability, alongside accuracy.

@@ -1,14 +1,16 @@
 # Project state
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Current phase
-**Phase 5 — validation: complete (BBBC039).** Next: Phase 6 (ML comparison), which needs Felix's go-ahead on dependencies.
+**Phase 6 — deep-learning comparison: complete.** StarDist is now the app's default method (D6). Next: Phase 7 (refinement).
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG.
 
-Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
+The Analysis tab has a method picker: StarDist (default when the `ml` extra is installed), classical watershed, Cellpose-SAM; deep-learning methods show their model settings, and only layers the method produces are offered.
+
+Verified 2026-12-19: 110 Python tests pass (+2 slow model tests run with BIOIMAGE_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including a StarDist run. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
 
 ## Completed
 - Phase 0: research, critical review, architecture (`docs/PHASE0_SPECIFICATION.md`).
@@ -29,6 +31,7 @@ Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser 
 - Phase 4 frontend: ResultsPanel (summary, table, charts via lazily loaded Plotly basic bundle), linked selection, export buttons; `stats.histogram` (Freedman–Diaconis).
 - Learning notebook `notebooks/03_measuring_nuclei.ipynb`.
 - Phase 5: `datasets` (BBBC039 loader, map-coloured mask decoder, official split), `benchmark` (per-image and pooled F1, AP 0.5:0.95, IoU, Dice, splits, merges, counting error), `scripts/download_bbbc039.py` (checksums), `scripts/run_benchmark.py` (eval / tune / stress). Results in `validation/results/` and VALIDATION.md. Headline (test split, tuned, frozen before test): F1 0.898, AP 0.637, mean IoU 0.895; area under-estimated ~4 %. Notebook `04_validation`.
+- Phase 6: `dl_methods` (StarDist `2D_versatile_fluo`, Cellpose-SAM `cpsam_v2`, optional `ml` extra), contamination check (43/200 BBBC039 images are in DSB 2018; scores reported on the 41 clean test images), benchmark timing and subsets, stress tests per method, measurement agreement, paired bootstrap comparison. Clean test F1: classical 0.896, StarDist 0.950, Cellpose-SAM 0.956. UI method picker, StarDist default. Notebook `05_deep_learning_comparison`.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
 ## Decisions
@@ -37,6 +40,8 @@ Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser 
 - D3 Hands-on level: proceeding with guided notebooks + optional Felix-written functions.
 - D4 v1 scope: 2D fluorescence nuclear stains.
 - D5 BBBC hosts allowed in the sandbox network (Felix, 2026-12-18).
+- Phase 6 scope: benchmark both Cellpose-SAM and StarDist, as an optional `ml` extra (Felix, 2026-12-18). huggingface.co and us.aws.cdn.hf.co allowed for Cellpose weights (Felix).
+- D6 Default method: StarDist; classical and Cellpose-SAM selectable (Felix, 2026-12-19).
 
 ## Architectural decisions in force
 - Engine is a standalone package; web app, notebooks, benchmarks call it.
@@ -64,8 +69,12 @@ Verified 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser 
 - Split/merge counts now use a containment rule (changed in Phase 5; the IoU ≥ 0.1 rule missed clumps).
 - Uneven illumination badly hurts the default (no background correction) setting; background subtraction fixes it (VALIDATION.md stress tests).
 - Generalisation beyond one cell line / microscope is not established.
+- Deep-learning methods run synchronously in the request: Cellpose-SAM blocks the API for ~15 s per image (+ ~60 s model load the first time) on CPU.
+- The `ml` extra is large (~8 GB in this sandbox, CUDA PyTorch wheels); `uv run` without `--extra ml` silently uninstalls it.
+- StarDist outlines are ~4 % larger than annotations, classical ~4 % smaller; Cellpose-SAM ~1 %.
 - Whole image is held in memory; very large images (> few GB) are not supported.
 
 ## Immediate next actions
-1. Present the Phase 6 plan (Cellpose / StarDist vs classical on BBBC039 test + a BBBC038 fluorescence subset) to Felix; get approval for the heavy dependencies (PyTorch / TensorFlow) and model licences.
-2. Optional quick wins found in Phase 5: a "BBBC039-tuned" preset, a warning when the background varies strongly across the image, and a minimum-area hint in the UI.
+1. Phase 7 refinement: batch processing (folder of images → one table), run DL methods in a background job with progress, per-nucleus QC flags (tiny objects, border), manual calibration entry, list of past analyses.
+2. Generalisation check on another dataset (e.g. BBBC038 fluorescence subset, excluding images in StarDist's training set).
+3. Optional quick wins from Phase 5: warn when the background varies strongly across the image.

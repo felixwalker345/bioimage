@@ -181,6 +181,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
     def list_methods():
         return [
             {"name": m.name, "title": m.title, "description": m.description,
+             "available": getattr(m, "available", True),
              "defaults": m.Params().model_dump(), "schema": m.Params.model_json_schema()}
             for m in METHODS.values()
         ]
@@ -195,6 +196,8 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             raise HTTPException(422, msg) from None
         except (IndexError, ValueError) as exc:
             raise HTTPException(422, str(exc)) from None
+        except RuntimeError as exc:  # optional method not installed
+            raise HTTPException(503, str(exc)) from None
 
     def measured(analysis_id: str):
         try:

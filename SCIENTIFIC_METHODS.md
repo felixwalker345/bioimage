@@ -77,6 +77,12 @@ Shape: area, perimeter, centroid, bounding box, major/minor axis length, eccentr
 Intensity (raw image): mean, integrated, standard deviation. Integrated DNA-stain intensity is proportional to DNA content only under linear, unsaturated acquisition.
 Population: count, mean/median/SD of each feature, distributions, nearest-neighbour distances; density only with calibration.
 
+## Deep-learning methods (implemented, Phase 6; optional)
+Both are used with their published weights and default thresholds; nothing is trained or tuned here.
+- **StarDist** `2D_versatile_fluo` (Schmidt et al. 2018). Input normalised to the 1st–99.8th percentiles. A U-Net predicts, per pixel, object probability and distances to the boundary along 32 rays; the polygons are pruned by non-maximum suppression (probability threshold 0.479, NMS 0.3, as shipped). Assumes star-convex objects. Trained on a subset of DSB 2018 (which contains 43 of the 200 BBBC039 images).
+- **Cellpose-SAM** `cpsam_v2` (Pachitariu et al. 2025). A transformer (SAM image encoder) predicts a cell probability and a flow field pointing to each object's centre; pixels are grouped by following the flows (flow threshold 0.4, cell-probability threshold 0, minimum size 15 px). No diameter needed. Code BSD-3; weights trained on data including CC-BY-NC sets (non-commercial).
+- Both return a label image, so measurement, QC, overlays and export are identical across methods. They produce no seeds or intermediate layers; object centroids are reported as seeds.
+
 ## Known limitations
 Measured on BBBC039 (Phase 5, VALIDATION.md):
 - A single global threshold misses dim nuclei and under-estimates area by ~4 % (median) because it cuts off the dim rim.

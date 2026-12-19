@@ -24,7 +24,9 @@ import {
   type ContrastMode,
   type ImageRecord,
   type MeasurementTable,
+  DEFAULT_METHOD,
   type MethodInfo,
+  type MethodParams,
   type NucleusInfo,
   type PlaneSelection,
   type SegmentationResult,
@@ -69,8 +71,12 @@ export default function App() {
   }, [refresh])
 
   // Analysis state (Phases 2-3)
+  const [methods, setMethods] = useState<MethodInfo[]>([])
   const [method, setMethod] = useState<MethodInfo | null>(null)
-  const [params, setParams] = useState<ClassicalParams | null>(null)
+  // parameters are remembered per method, so switching methods does not lose edits
+  const [paramsBy, setParamsBy] = useState<Record<string, MethodParams>>({})
+  const params = method ? paramsBy[method.name] ?? null : null
+  const setParams = (p: MethodParams) => method && setParamsBy((all) => ({ ...all, [method.name]: p }))
   const [analysis, setAnalysis] = useState<SegmentationResult | null>(null)
   const [running, setRunning] = useState(false)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
@@ -84,10 +90,11 @@ export default function App() {
 
   useEffect(() => {
     getMethods()
-      .then((methods) => {
-        const m = methods.find((x) => x.name === 'classical-watershed') ?? methods[0]
-        setMethod(m)
-        setParams(m.defaults)
+      .then((list) => {
+        setMethods(list)
+        setParamsBy(Object.fromEntries(list.map((m) => [m.name, m.defaults])))
+        const usable = list.filter((m) => m.available)
+        setMethod(usable.find((m) => m.name === DEFAULT_METHOD) ?? usable[0] ?? list[0])
       })
       .catch(() => {
         /* backend unreachable: reported by refresh() */
@@ -197,7 +204,7 @@ export default function App() {
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
-            Phase 4 · quantification
+            Phase 6 · deep-learning methods
           </Text>
         </Group>
       </AppShell.Header>
@@ -333,12 +340,21 @@ export default function App() {
                         onChange={(v) => setBaseLayer(v as typeof baseLayer)}
                         data={[
                           { value: 'original', label: 'Original' },
-                          { value: 'processed', label: 'Processed' },
-                          {
-                            value: 'seed_map',
-                            label: analysis.params.detection.seed_source === 'distance' ? 'Distance map' : 'Seed map',
-                          },
-                          ...(analysis.params.preprocess.background === 'opening'
+                          ...(analysis.results.layers.includes('processed')
+                            ? [{ value: 'processed', label: 'Processed' }]
+                            : []),
+                          ...(analysis.results.layers.includes('seed_map')
+                            ? [
+                                {
+                                  value: 'seed_map',
+                                  label:
+                                    (analysis.params as ClassicalParams).detection?.seed_source === 'distance'
+                                      ? 'Distance map'
+                                      : 'Seed map',
+                                },
+                              ]
+                            : []),
+                          ...(analysis.results.layers.includes('background')
                             ? [{ value: 'background', label: 'Background' }]
                             : []),
                         ]}
@@ -436,6 +452,11 @@ export default function App() {
               <Tabs.Panel value="analysis" pb="lg">
                 {method && params ? (
                   <AnalysisPanel
+                    methods={methods}
+                    onMethodChange={(name) => {
+                      const m = methods.find((x) => x.name === name)
+                      if (m) setMethod(m)
+                    }}
                     method={method}
                     params={params}
                     onChange={setParams}

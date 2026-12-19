@@ -1,0 +1,11 @@
+condition,correction,precision,recall,f1,ap,mean_iou,splits,merges
+original,params as given,0.989,0.9237,0.9552,0.7569,0.9098,19,46
+gaussian noise sd=10,params as given,0.9885,0.9242,0.9553,0.7555,0.909,20,48
+gaussian noise sd=25,params as given,0.989,0.9227,0.9547,0.7553,0.9092,19,50
+gaussian noise sd=50,params as given,0.9887,0.9206,0.9534,0.755,0.9098,20,57
+signal x0.5 + noise sd=10,params as given,0.9888,0.9235,0.955,0.7551,0.909,19,49
+signal x0.25 + noise sd=10,params as given,0.9899,0.9221,0.9548,0.7556,0.9094,19,53
+blur sigma=1.5,params as given,0.9867,0.9212,0.9528,0.7479,0.9072,21,64
+blur sigma=3.0,params as given,0.9773,0.9145,0.9449,0.6904,0.8846,41,72
+illumination ramp 2.0x median,params as given,0.9878,0.9206,0.953,0.7536,0.9099,21,47
+illumination ramp 5.0x median,params as given,0.8742,0.8981,0.886,0.6351,0.8954,24,61

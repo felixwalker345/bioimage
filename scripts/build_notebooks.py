@@ -517,6 +517,104 @@ print(f"median {np.median(ratios):.3f}; within ±10 %: {np.mean(abs(ratios - 1) 
 * Caicedo JC et al. (2019) Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl. *Nat Methods* 16:1247–1253."""),
 ]
 
+NB05 = [
+    md("""# 05 · Deep learning vs the classical pipeline
+
+**Goal:** understand what pretrained deep-learning segmenters do differently, compare them fairly with our classical method on real data, and judge whether the gain is worth the cost.
+
+**Data:** **real** BBBC039 images (U2OS, Hoechst) with expert annotations. Needs `uv sync --extra ml` (PyTorch, TensorFlow, Cellpose, StarDist) and `scripts/download_bbbc039.py`.
+
+Concepts: convolutional networks · pretrained models and generalisation · star-convex polygons (StarDist) · flow fields (Cellpose) · training/test contamination · cost of a method (time, size, licence)."""),
+    md("""## 1. Two ideas for "where is each nucleus?"
+
+The classical pipeline decides *foreground* with one threshold, then puts *seeds* at peaks of the distance transform. Every rule was written by a person.
+
+A neural network learns the rules from annotated examples. Both models here output something richer than "nucleus or not" for every pixel, so that touching nuclei can be separated:
+
+* **StarDist** predicts, at every pixel, (a) the probability that it is near the centre of a nucleus and (b) the distance to the nucleus edge along 32 directions. Each pixel thus proposes a *star-convex polygon* (a shape you can see entirely from its centre). Overlapping proposals are pruned (non-maximum suppression). Good fit for nuclei, which are mostly star-convex.
+* **Cellpose** predicts a *flow field*: at every pixel, an arrow pointing towards the centre of its object. Pixels whose arrows lead to the same point form one object. This works for irregular shapes too.
+
+Neither network was trained by us: we use the published weights with default settings. That is a test of **generalisation**."""),
+    code("""from pathlib import Path
+import json, time
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from skimage.segmentation import find_boundaries
+
+from bioimage_engine.datasets import load_bbbc039
+from bioimage_engine.methods import get_method
+from bioimage_engine.benchmark import score_image
+
+plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})
+ROOT = Path("..")
+RES = ROOT / "validation/results"
+overlap = json.loads((RES / "bbbc039_in_dsb2018.json").read_text())
+clean_test = [k for k, v in overlap.items() if v["split"] == "test" and not v["dsb_match"]]
+print(len(clean_test), "of 50 test images are NOT in the Data Science Bowl 2018 data")"""),
+    md("""## 2. A fair test: was the model trained on our test images?
+
+StarDist's published model was trained on a subset of the 2018 Data Science Bowl images, and BBBC039 comes from the same image collection. Comparing every BBBC039 image (shrunk and normalised) with every DSB image found **9 of the 50 test images present in DSB** (correlation 1.0; the highest for any other image was 0.93). A model scored on images it was trained on looks better than it is. So the headline numbers below use only the **41 test images that are not in DSB**.
+
+(Cellpose-SAM's training sets include a "Cellpose nuclei" set built partly from DSB, so the same exclusion is the safest choice for it too. Its full training data could not be checked image by image.)"""),
+    code("""rows = []
+for run, label in [("test_defaults", "classical (defaults)"), ("test_tuned", "classical (tuned on training)"),
+                   ("test_stardist", "StarDist 2D_versatile_fluo"), ("test_cellpose", "Cellpose-SAM cpsam_v2")]:
+    f = RES / f"{run}.json"
+    if not f.exists():
+        continue
+    p = json.loads(f.read_text())["pooled_not_in_dsb2018"]
+    rows.append({"method": label, "precision": p["precision"], "recall": p["recall"], "F1": p["f1"],
+                 "AP 0.5:0.95": p["ap"], "mean IoU": p["mean_iou"], "merges": p["merges"], "splits": p["splits"],
+                 "s / image (CPU)": p["mean_seconds_per_image"]})
+table = pd.DataFrame(rows).set_index("method").round(3)
+table"""),
+    md("""## 3. Seeing the difference
+
+The same test image, segmented three ways. Yellow = predicted outlines. Look at touching nuclei and dim nuclei."""),
+    code("""test = {i.name: i for i in load_bbbc039(ROOT / "data/benchmarks/BBBC039", "test")}
+per = pd.read_csv(RES / "test_tuned_per_image.csv").set_index("image")
+name = per.loc[clean_test].sort_values("merges").index[-1]  # a crowded image
+item = test[name]
+tuned = json.loads((RES / "tuned_params.json").read_text())
+fig, axes = plt.subplots(1, 4, figsize=(16, 4.2))
+lo, hi = np.percentile(item.image, [1, 99.5])
+crop = (slice(100, 360), slice(150, 500))
+panels = [("annotation", item.labels)]
+for method, params in [("classical-watershed", tuned), ("stardist", {}), ("cellpose", {})]:
+    m = get_method(method)
+    lab = m.run(item.image, m.Params.model_validate(params)).labels
+    f1 = score_image(name, lab, item.labels).row()["f1"]
+    panels.append((f"{method}: F1 {f1:.2f}", lab))  # timings: see the table above
+for ax, (title, lab) in zip(axes, panels):
+    ax.imshow(item.image[crop], vmin=lo, vmax=hi)
+    ax.contour(find_boundaries(lab[crop]), levels=[0.5], colors="yellow", linewidths=0.6)
+    ax.set_title(title, fontsize=9); ax.axis("off")
+plt.tight_layout()"""),
+    md("""## 4. Is it worth it?
+
+Accuracy is only one column. Before adopting a method, a scientist should also ask:
+
+* **Cost:** the deep-learning install is several GB (PyTorch, TensorFlow), and Cellpose-SAM takes ~16 s per image on this CPU versus well under a second for the classical method. A GPU would make it fast, but we have none.
+* **Licence:** StarDist's code and model are BSD-3. Cellpose's code is BSD-3, but its model weights were trained on data that includes non-commercial (CC-BY-NC) datasets. Fine for learning and academic research; not for commercial use without checking.
+* **Transparency:** every step of the classical method can be inspected and explained. A network's decision cannot be traced in the same way, so validation against annotations (as here) is the only way to trust it.
+* **Generalisation:** these results are for one cell line and one microscope. A pretrained model is more likely than our hand-tuned rules to cope with new images, because it has seen many kinds, but that too must be checked on each new dataset.
+
+## Questions
+
+1. Why would scoring StarDist on all 50 test images have been unfair, and in which direction would it have biased the result?
+2. StarDist assumes star-convex objects. Draw (on paper) a nucleus shape that breaks this assumption. What would StarDist do with it?
+3. The classical method has worse recall than precision. Which of its steps would you change first to find more nuclei, and why?
+4. If you had 10,000 images to analyse on a laptop with no GPU, which method would you choose, and what would you check first?
+
+## References
+
+* Schmidt U, Weigert M, Broaddus C, Myers G (2018) Cell detection with star-convex polygons. *MICCAI 2018*, LNCS 11071:265–273.
+* Stringer C, Wang T, Michaelos M, Pachitariu M (2021) Cellpose: a generalist algorithm for cellular segmentation. *Nat Methods* 18:100–106.
+* Pachitariu M, Rariden M, Stringer C (2025) Cellpose-SAM: superhuman generalization for cellular segmentation. *bioRxiv* 10.1101/2025.04.28.651001.
+* Caicedo JC et al. (2019) Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl. *Nat Methods* 16:1247–1253."""),
+]
+
 
 def build(name: str, cells: list) -> Path:
     nb = nbformat.v4.new_notebook(cells=cells)
@@ -531,10 +629,11 @@ def build(name: str, cells: list) -> Path:
 if __name__ == "__main__":
     import sys
 
-    wanted = sys.argv[1:] or ["01", "02", "03", "04"]
+    wanted = sys.argv[1:] or ["01", "02", "03", "04", "05"]
     books = {"01": ("01_thresholding_and_seeds.ipynb", NB01),
              "02": ("02_watershed_and_scoring.ipynb", NB02),
              "03": ("03_measuring_nuclei.ipynb", NB03),
-             "04": ("04_validation.ipynb", NB04)}
+             "04": ("04_validation.ipynb", NB04),
+             "05": ("05_deep_learning_comparison.ipynb", NB05)}
     for key in wanted:
         print("wrote", build(*books[key]))

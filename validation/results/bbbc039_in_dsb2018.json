@@ -1,0 +1,1002 @@
+{
+ "IXMtest_A02_s1_w1051DAA7C-7042-435F-99F0-1E847D9B42CB": {
+  "split": "validation",
+  "best_corr": 0.4824,
+  "dsb_match": null
+ },
+ "IXMtest_A06_s6_w1B9577918-4973-4A87-BA73-A168AA755527": {
+  "split": "training",
+  "best_corr": 0.5647,
+  "dsb_match": null
+ },
+ "IXMtest_A09_s1_w1CE70AD49-290D-4312-82E6-CDC717F32637": {
+  "split": "test",
+  "best_corr": 0.358,
+  "dsb_match": null
+ },
+ "IXMtest_A12_s7_w1EAEEA614-51ED-43B3-A4FF-088730911E4C": {
+  "split": "test",
+  "best_corr": 0.6896,
+  "dsb_match": null
+ },
+ "IXMtest_A15_s5_w1825174D4-ED30-490C-9635-6196417D6C9D": {
+  "split": "training",
+  "best_corr": 0.6372,
+  "dsb_match": null
+ },
+ "IXMtest_A16_s2_w15AF20A10-82AE-48FA-AC50-7AE8AC3AA544": {
+  "split": "test",
+  "best_corr": 0.6948,
+  "dsb_match": null
+ },
+ "IXMtest_A16_s3_w1032BE329-E21B-4E1B-B4B8-58700685EE0C": {
+  "split": "training",
+  "best_corr": 0.5101,
+  "dsb_match": null
+ },
+ "IXMtest_A18_s1_w1BFDF1C94-9C1F-4F5F-BBC1-05196333B1BF": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/62057502c387145ed4f8f7f0d5e5bedcb72d3bcec15fa71cb0310dee32871461"
+ },
+ "IXMtest_A20_s4_w153DE191F-B112-471B-AC0A-FAD27990714B": {
+  "split": "training",
+  "best_corr": 0.4415,
+  "dsb_match": null
+ },
+ "IXMtest_A21_s1_w1D8BF2790-C628-4109-94AF-DF6D8A3480B6": {
+  "split": "training",
+  "best_corr": 0.516,
+  "dsb_match": null
+ },
+ "IXMtest_A22_s8_w1E2AFE190-831D-4D9C-961E-3AA2ECB3599D": {
+  "split": "test",
+  "best_corr": 0.6169,
+  "dsb_match": null
+ },
+ "IXMtest_A24_s9_w152CD6793-DA45-4975-869A-CBD49D645E37": {
+  "split": "training",
+  "best_corr": 0.6678,
+  "dsb_match": null
+ },
+ "IXMtest_B02_s9_w124B5080D-EBE1-47D2-B147-C0F342039EDF": {
+  "split": "test",
+  "best_corr": 0.5754,
+  "dsb_match": null
+ },
+ "IXMtest_B04_s2_w17C6C7F8D-98F7-422B-92CD-EA61EE813325": {
+  "split": "test",
+  "best_corr": 0.4608,
+  "dsb_match": null
+ },
+ "IXMtest_B04_s4_w1F6AEFA0F-AF87-4B3B-A334-698647CFE043": {
+  "split": "validation",
+  "best_corr": 0.6596,
+  "dsb_match": null
+ },
+ "IXMtest_B05_s5_w10296BEF4-0F48-4EC8-BC24-6C604871398B": {
+  "split": "test",
+  "best_corr": 0.5207,
+  "dsb_match": null
+ },
+ "IXMtest_B12_s2_w19F7E0279-D087-4B5E-9899-61971C29CB78": {
+  "split": "validation",
+  "best_corr": 0.5769,
+  "dsb_match": null
+ },
+ "IXMtest_B12_s9_w1ABE4C6B8-6110-4D7D-B782-94C43FDC2E1F": {
+  "split": "training",
+  "best_corr": 0.6765,
+  "dsb_match": null
+ },
+ "IXMtest_B17_s7_w1215A0A98-4A76-4846-B54A-F7C1EAF84E02": {
+  "split": "validation",
+  "best_corr": 0.4421,
+  "dsb_match": null
+ },
+ "IXMtest_B19_s7_w1E43B84DB-39E2-4BFB-8CB4-554B32098C75": {
+  "split": "validation",
+  "best_corr": 0.4938,
+  "dsb_match": null
+ },
+ "IXMtest_B20_s2_w159B9FE71-035A-4DED-B0CA-C76916C968BC": {
+  "split": "training",
+  "best_corr": 0.619,
+  "dsb_match": null
+ },
+ "IXMtest_B21_s3_w141E785B1-44FE-4ED0-9CCE-6FF076EFE9FE": {
+  "split": "training",
+  "best_corr": 0.3379,
+  "dsb_match": null
+ },
+ "IXMtest_B21_s4_w1521471E0-9BD7-492A-8739-9C782C2585B0": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/61dc249314d7b965eb4561ec739eab9b0f60af55c97b25ced8cb2a42a0be128e"
+ },
+ "IXMtest_B21_s7_w1276972A2-1794-4A98-8E76-876A597C346B": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/2cfa61bef6542dd359717e9131ce6f076c415a3bd7f48cb093b0d7f3b2ca785d"
+ },
+ "IXMtest_B22_s6_w19397283D-2426-4942-8A0F-EB75E1D48C2D": {
+  "split": "training",
+  "best_corr": 0.5735,
+  "dsb_match": null
+ },
+ "IXMtest_B22_s8_w10754C18F-B059-47B4-A423-FF429B984D80": {
+  "split": "training",
+  "best_corr": 0.5434,
+  "dsb_match": null
+ },
+ "IXMtest_B23_s1_w152C21D3B-75A9-4FF9-839A-23E6CE19AEEC": {
+  "split": "training",
+  "best_corr": 0.588,
+  "dsb_match": null
+ },
+ "IXMtest_B24_s9_w18C4FE0DD-12CA-4711-9722-3E3105D1E691": {
+  "split": "validation",
+  "best_corr": 0.6762,
+  "dsb_match": null
+ },
+ "IXMtest_C02_s4_w1661FF37C-AB9B-4038-BDF3-D21DFD2811BE": {
+  "split": "training",
+  "best_corr": 0.5345,
+  "dsb_match": null
+ },
+ "IXMtest_C05_s7_w1F71963FB-8F29-41CB-A5F5-07CB9584BBC5": {
+  "split": "training",
+  "best_corr": 0.4067,
+  "dsb_match": null
+ },
+ "IXMtest_C07_s5_w12C9F2926-A017-4962-8660-72C9C20C86E4": {
+  "split": "test",
+  "best_corr": 0.372,
+  "dsb_match": null
+ },
+ "IXMtest_C09_s7_w1768A3B0D-47FE-4D77-B1C6-46018E29486F": {
+  "split": "training",
+  "best_corr": 0.3479,
+  "dsb_match": null
+ },
+ "IXMtest_C14_s8_w1612E3D43-FA7E-4FFB-BE53-F34A3A0CAFCD": {
+  "split": "test",
+  "best_corr": 0.7142,
+  "dsb_match": null
+ },
+ "IXMtest_C18_s1_w11C16FC59-2E29-496A-803A-89581FDF538A": {
+  "split": "validation",
+  "best_corr": 0.6853,
+  "dsb_match": null
+ },
+ "IXMtest_C19_s4_w1AD3DC23E-B9B5-46E9-9716-26096C672A13": {
+  "split": "training",
+  "best_corr": 0.5355,
+  "dsb_match": null
+ },
+ "IXMtest_C21_s9_w1289444BE-8623-4867-86E7-01E155C6538D": {
+  "split": "training",
+  "best_corr": 0.4231,
+  "dsb_match": null
+ },
+ "IXMtest_C23_s2_w10533E965-3DC3-4556-9C26-EA8DD4F8DE61": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/76faaed50ed6ea6814ac36199964b86fb09ba7f41a6f213bceaa80d625adc2e1"
+ },
+ "IXMtest_D01_s1_w181AE787C-B5EE-4150-A90E-2FE43165C32E": {
+  "split": "test",
+  "best_corr": 0.5313,
+  "dsb_match": null
+ },
+ "IXMtest_D02_s8_w1AC6783DF-ED35-4818-8091-E6D02AF4BFBD": {
+  "split": "validation",
+  "best_corr": 0.7653,
+  "dsb_match": null
+ },
+ "IXMtest_D04_s2_w1E05C134E-BAFE-4FD7-8116-2D05E0839879": {
+  "split": "training",
+  "best_corr": 0.3326,
+  "dsb_match": null
+ },
+ "IXMtest_D04_s9_w17B6268DB-8215-4DC6-943C-CC009A8A5732": {
+  "split": "training",
+  "best_corr": 0.4489,
+  "dsb_match": null
+ },
+ "IXMtest_D06_s5_w13C67AAA9-6E81-42DB-AC5F-7126602F3607": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/e7a3a7c99483c243742b6cfa74e81cd48f126dcef004016ad0151df6c16a6243"
+ },
+ "IXMtest_D06_s8_w1BE84C8EF-4CD0-4B56-8267-4E662F57AC25": {
+  "split": "test",
+  "best_corr": 0.4741,
+  "dsb_match": null
+ },
+ "IXMtest_D07_s4_w16CF58D03-0B05-41FE-AE73-7298887DEBB1": {
+  "split": "validation",
+  "best_corr": 0.4307,
+  "dsb_match": null
+ },
+ "IXMtest_D08_s7_w1F476A544-A07C-4E9B-A6CB-BAEF4CD6F64E": {
+  "split": "test",
+  "best_corr": 0.551,
+  "dsb_match": null
+ },
+ "IXMtest_D10_s2_w1BB72A093-72AB-476C-9513-2FF43BFB2134": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/dd54adb80393de7769b9853c0aa2ee9b240905d0e99c59d4ccd99401f327aa05"
+ },
+ "IXMtest_D19_s6_w1EB1F11AE-4FB6-481F-94D9-40246870F0CB": {
+  "split": "validation",
+  "best_corr": 0.4876,
+  "dsb_match": null
+ },
+ "IXMtest_D20_s3_w19D371AF3-0189-48A3-AF3B-D108DE6A017F": {
+  "split": "test",
+  "best_corr": 0.3375,
+  "dsb_match": null
+ },
+ "IXMtest_D20_s9_w1588B4C42-5A0D-4B93-9A80-A6527CC1C411": {
+  "split": "training",
+  "best_corr": 0.516,
+  "dsb_match": null
+ },
+ "IXMtest_E04_s4_w1F5ABC12B-FABD-4E33-AB99-82271209853E": {
+  "split": "training",
+  "best_corr": 0.7088,
+  "dsb_match": null
+ },
+ "IXMtest_E05_s2_w15CCE97F8-3F02-412E-8BF2-FC92972DDA1A": {
+  "split": "training",
+  "best_corr": 0.6222,
+  "dsb_match": null
+ },
+ "IXMtest_E06_s3_w1701573EB-CE9A-4D76-8668-0416996E1DCD": {
+  "split": "validation",
+  "best_corr": 0.6564,
+  "dsb_match": null
+ },
+ "IXMtest_E07_s1_w1641C6847-142B-463F-8B08-5B3296615572": {
+  "split": "test",
+  "best_corr": 0.368,
+  "dsb_match": null
+ },
+ "IXMtest_E08_s2_w1588EDEBA-1BBA-4E49-810F-2EF2064C8846": {
+  "split": "training",
+  "best_corr": 0.7032,
+  "dsb_match": null
+ },
+ "IXMtest_E12_s9_w1A811DEC0-ADD9-411A-B5D5-A654C70F253D": {
+  "split": "validation",
+  "best_corr": 0.4628,
+  "dsb_match": null
+ },
+ "IXMtest_E15_s5_w1419F04CC-50C3-41FB-A87A-FB17647A2E33": {
+  "split": "training",
+  "best_corr": 0.4525,
+  "dsb_match": null
+ },
+ "IXMtest_E19_s2_w1752F162C-2C91-4A67-BF4F-D073C3D88291": {
+  "split": "training",
+  "best_corr": 0.5575,
+  "dsb_match": null
+ },
+ "IXMtest_E19_s4_w129545707-4CD3-4498-AC27-E4AE24D0253C": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/53ad09e4348767bece0165884bf40c10b72ae18444e3f414a850442f02385efc"
+ },
+ "IXMtest_E23_s8_w10F1F106B-057A-482C-93BB-C9A0B044C054": {
+  "split": "training",
+  "best_corr": 0.5939,
+  "dsb_match": null
+ },
+ "IXMtest_F01_s2_w189F7DC13-4572-43C9-8C23-CD9AEB41B24A": {
+  "split": "training",
+  "best_corr": 0.5507,
+  "dsb_match": null
+ },
+ "IXMtest_F03_s5_w1FE22EC7D-720A-4848-888A-6AFE1E1C85B0": {
+  "split": "test",
+  "best_corr": 0.3626,
+  "dsb_match": null
+ },
+ "IXMtest_F04_s5_w1D94DA1A2-873C-44B3-80EB-36DC2A97E9A3": {
+  "split": "test",
+  "best_corr": 0.4523,
+  "dsb_match": null
+ },
+ "IXMtest_F07_s5_w15678F19D-6F23-4FB4-8851-5B57CF8CCCF8": {
+  "split": "training",
+  "best_corr": 0.4682,
+  "dsb_match": null
+ },
+ "IXMtest_F08_s1_w144C3056F-C4DD-4D39-A40F-4F4576A6DBD8": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/6b72b61b80060a9e79a4747f9c5d5af135af9db466681c2d1086f784c7130699"
+ },
+ "IXMtest_F08_s7_w117D78658-1BA7-495D-9EAA-E4FA155861AC": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/6b6d4e6ff52de473a4b6f8bd0f11ae22242d508cc4117ff38ec39cbb88088aaa"
+ },
+ "IXMtest_F12_s5_w17F3E9DFC-6705-40A9-B5FE-C60261D73052": {
+  "split": "validation",
+  "best_corr": 0.6381,
+  "dsb_match": null
+ },
+ "IXMtest_F12_s8_w1DBD80811-5297-4415-ACD1-EC9286BE76A4": {
+  "split": "test",
+  "best_corr": 0.8187,
+  "dsb_match": null
+ },
+ "IXMtest_F12_s9_w1CD127D58-4641-41D3-88CC-E12B7FE77D78": {
+  "split": "training",
+  "best_corr": 0.7164,
+  "dsb_match": null
+ },
+ "IXMtest_F13_s7_w13C1B1D8C-293E-454F-B0FD-6C2C3F9F5173": {
+  "split": "training",
+  "best_corr": 0.8704,
+  "dsb_match": null
+ },
+ "IXMtest_F14_s7_w1E67F2A8A-EEC1-4F01-A1E2-0ECFC639637F": {
+  "split": "test",
+  "best_corr": 0.4688,
+  "dsb_match": null
+ },
+ "IXMtest_F21_s1_w1E2770CF6-417B-4804-9B45-6EE7D783D8CA": {
+  "split": "training",
+  "best_corr": 0.6949,
+  "dsb_match": null
+ },
+ "IXMtest_F22_s6_w1D6C33377-3947-4DAC-B62D-531C2565F150": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/a7a581e6760df4701941670e73d72533e3b0fbd7563488ad92772b41f7709710"
+ },
+ "IXMtest_F22_s6_w1F4C7ADE4-B68D-4D30-A063-722B87AA2DA1": {
+  "split": "validation",
+  "best_corr": 0.2995,
+  "dsb_match": null
+ },
+ "IXMtest_G01_s2_w1FBE52723-8BDF-4346-89BB-216A4A69ED1C": {
+  "split": "test",
+  "best_corr": 0.6339,
+  "dsb_match": null
+ },
+ "IXMtest_G05_s6_w1AA0013DE-ED7A-428E-A17A-09959E7DC1A2": {
+  "split": "training",
+  "best_corr": 0.6405,
+  "dsb_match": null
+ },
+ "IXMtest_G06_s3_w19ABE30DE-4BFC-4CD5-AD16-6C8BD6E69F9D": {
+  "split": "training",
+  "best_corr": 0.433,
+  "dsb_match": null
+ },
+ "IXMtest_G06_s7_w19444140C-EF22-42DE-863A-514D836BE850": {
+  "split": "test",
+  "best_corr": 0.7432,
+  "dsb_match": null
+ },
+ "IXMtest_G08_s6_w1823194BE-DE9A-4638-BACD-CABE5FA4C89C": {
+  "split": "training",
+  "best_corr": 0.4763,
+  "dsb_match": null
+ },
+ "IXMtest_G10_s3_w1C1257E17-1DBA-4619-B06E-D6DBB8A53088": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/98a463483fe3a56deacc8bc00ab8aa62668bd40ad0c70bbe7deb10d3e4aeb0c0"
+ },
+ "IXMtest_G12_s6_w16850371E-A405-4D73-9816-F5F68F885D38": {
+  "split": "validation",
+  "best_corr": 0.244,
+  "dsb_match": null
+ },
+ "IXMtest_G13_s9_w19606195E-12B4-46FF-9B83-1F7FE11B3AFB": {
+  "split": "validation",
+  "best_corr": 0.6931,
+  "dsb_match": null
+ },
+ "IXMtest_G16_s3_w1B4690283-D75E-4DFB-92B0-29419E8292C6": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/b1f23c4d27afed8af7b6b64793a3760bfea31b65f582d48aaa62d2b988ef2eac"
+ },
+ "IXMtest_G16_s6_w1C3F175E2-0AF5-401C-AC5C-8E128A237B22": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/3f9fc8e63f87e8a56d3eaef7db26f1b6db874d19f12abd5a752821b78d47661e"
+ },
+ "IXMtest_G18_s9_w17F495AF2-03D2-4683-BD37-56887F4A3A84": {
+  "split": "validation",
+  "best_corr": 0.702,
+  "dsb_match": null
+ },
+ "IXMtest_G22_s3_w157F2847B-C953-410E-8F60-956A6023AED4": {
+  "split": "validation",
+  "best_corr": 0.5167,
+  "dsb_match": null
+ },
+ "IXMtest_G22_s5_w1CE8AEFCD-7739-4D60-B112-9D2D73EE05E5": {
+  "split": "validation",
+  "best_corr": 0.4214,
+  "dsb_match": null
+ },
+ "IXMtest_G23_s4_w126F855D5-89CE-432B-9592-684B6E5EEF24": {
+  "split": "training",
+  "best_corr": 0.4696,
+  "dsb_match": null
+ },
+ "IXMtest_G23_s8_w12910C37A-C52C-45B2-A796-7C60A2247C32": {
+  "split": "training",
+  "best_corr": 0.5633,
+  "dsb_match": null
+ },
+ "IXMtest_H01_s8_w13C7E7AAD-FC32-42F8-88C5-DDEA4BD8832C": {
+  "split": "training",
+  "best_corr": 0.4227,
+  "dsb_match": null
+ },
+ "IXMtest_H01_s9_w1237AA324-894F-4C97-99F3-FEF47F52A550": {
+  "split": "training",
+  "best_corr": 0.7565,
+  "dsb_match": null
+ },
+ "IXMtest_H06_s4_w16261E805-AF5F-4785-BB65-C77B61FF39F7": {
+  "split": "training",
+  "best_corr": 0.4706,
+  "dsb_match": null
+ },
+ "IXMtest_H06_s6_w1C3C98946-0210-4D6A-831E-5681452CCD1D": {
+  "split": "training",
+  "best_corr": 0.6718,
+  "dsb_match": null
+ },
+ "IXMtest_H07_s2_w1D8F30687-16A2-4A0D-BDD5-377257089055": {
+  "split": "training",
+  "best_corr": 0.528,
+  "dsb_match": null
+ },
+ "IXMtest_H08_s8_w1418B93F8-515E-49A7-A9AE-CAF7A1589A38": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/bb8ebf465c968a5f6f715de5d9e2e664afd1bcaa533e0e3352ecea1cc5b6fb0d"
+ },
+ "IXMtest_H11_s5_w1612B789B-6279-41E1-B4C6-009BF5772334": {
+  "split": "training",
+  "best_corr": 0.3361,
+  "dsb_match": null
+ },
+ "IXMtest_H11_s6_w19DF4E879-8DE4-45D6-840B-305BDDB27076": {
+  "split": "validation",
+  "best_corr": 0.687,
+  "dsb_match": null
+ },
+ "IXMtest_H16_s4_w16207B133-B3F5-4C39-87A6-D71359B27581": {
+  "split": "training",
+  "best_corr": 0.7505,
+  "dsb_match": null
+ },
+ "IXMtest_H17_s1_w10A751E6C-5D06-4147-AB73-7FFAE0B57CC5": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/e52960d31f8bddf85400259beb4521383f5ceface1080be3429f2f926cc9b5c2"
+ },
+ "IXMtest_H18_s7_w1D78A9181-AF11-4219-9C1E-2DB2684E948E": {
+  "split": "training",
+  "best_corr": 0.4984,
+  "dsb_match": null
+ },
+ "IXMtest_H24_s6_w15034AA9F-051A-4BF0-A62F-ABAE599C4867": {
+  "split": "training",
+  "best_corr": 0.557,
+  "dsb_match": null
+ },
+ "IXMtest_I01_s4_w1218CC565-C87E-4390-936A-4D3E51BC10DB": {
+  "split": "validation",
+  "best_corr": 0.5642,
+  "dsb_match": null
+ },
+ "IXMtest_I03_s4_w1C724E24D-7AD5-4166-A810-DC75A825495D": {
+  "split": "test",
+  "best_corr": 0.4688,
+  "dsb_match": null
+ },
+ "IXMtest_I04_s9_w16A5CC270-8B92-42EE-AA4A-855776F7D46B": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/c44ed955eb2e5c8d820b01477e122b32eff6dd475343e11229c33d8af3473b22"
+ },
+ "IXMtest_I07_s4_w1F156255A-3842-46FB-ABF2-9D041E523F86": {
+  "split": "validation",
+  "best_corr": 0.4412,
+  "dsb_match": null
+ },
+ "IXMtest_I08_s2_w11996D679-5D76-4FB8-A681-2014A8999EC8": {
+  "split": "validation",
+  "best_corr": 0.5676,
+  "dsb_match": null
+ },
+ "IXMtest_I11_s6_w1B2DC04C7-2D7D-45C6-9DC2-66D8605FBE63": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/10ba6cbee4873b32d5626a118a339832ba2b15d8643f66dddcd7cb2ec80fbc28"
+ },
+ "IXMtest_I12_s1_w18A06F07F-CD8F-4056-B041-3967BE48AD78": {
+  "split": "test",
+  "best_corr": 0.3848,
+  "dsb_match": null
+ },
+ "IXMtest_I15_s5_w11265571E-AA95-4E58-82CF-A75E3F240956": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/175dbb364bfefc9537931144861c9b6e08934df3992782c669c6fe4234319dfc"
+ },
+ "IXMtest_I15_s8_w196F01FA4-CE06-44AE-AAA5-ADEC35BAE513": {
+  "split": "training",
+  "best_corr": 0.3534,
+  "dsb_match": null
+ },
+ "IXMtest_I16_s9_w1582FD22A-5270-4FDC-868F-5F75808E2321": {
+  "split": "validation",
+  "best_corr": 0.5501,
+  "dsb_match": null
+ },
+ "IXMtest_I17_s6_w1EB7CA00F-DF95-466C-BF8C-6304B6A4974E": {
+  "split": "test",
+  "best_corr": 0.4485,
+  "dsb_match": null
+ },
+ "IXMtest_I17_s7_w1BB3D534E-DF08-4F21-BAC6-6B105BB40AF9": {
+  "split": "test",
+  "best_corr": 0.438,
+  "dsb_match": null
+ },
+ "IXMtest_I18_s3_w1544C8B7A-E092-4F9D-B8D3-C489638D770F": {
+  "split": "validation",
+  "best_corr": 0.4346,
+  "dsb_match": null
+ },
+ "IXMtest_I23_s5_w1E3053D6B-8CEF-48E3-A6A5-2F0D7C1AA177": {
+  "split": "test",
+  "best_corr": 0.5923,
+  "dsb_match": null
+ },
+ "IXMtest_J02_s5_w1F53DDD35-C0B2-4E39-BA3B-9F66D289AB02": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/1f6b7cead15344593b32d5f2345fc26713dc74d9b31306c824209d67da401fd8"
+ },
+ "IXMtest_J02_s8_w1D9C198F9-ECF0-4EF7-848D-AC7782CD3C28": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/bde3727f3a9e8b2b58f383ebc762b2157eb50cdbff23e69b025418b43967556b"
+ },
+ "IXMtest_J03_s4_w1472990BF-A442-497B-8A43-8EE065002EEB": {
+  "split": "training",
+  "best_corr": 0.7147,
+  "dsb_match": null
+ },
+ "IXMtest_J07_s9_w16921AB3C-1E9C-41C5-ADDA-7DE5CBF9CCBB": {
+  "split": "training",
+  "best_corr": 0.3792,
+  "dsb_match": null
+ },
+ "IXMtest_J08_s2_w1C146DB1C-05B3-49EF-9C62-1185FD9897AC": {
+  "split": "validation",
+  "best_corr": 0.3296,
+  "dsb_match": null
+ },
+ "IXMtest_J11_s2_w1177A125B-DEBE-4CB7-8F26-53A871785BA5": {
+  "split": "training",
+  "best_corr": 0.4437,
+  "dsb_match": null
+ },
+ "IXMtest_J15_s9_w1857B395F-AE7A-4319-BC26-3A041C0E31E9": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/a65bbfc5673e8053b6ce49f39c79cf3a846fe5cc46dd93105f74fb07cf44606d"
+ },
+ "IXMtest_J16_s8_w1AD7BC3EB-6A29-4A53-AA59-E39653839B0D": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/3ebd2ab34ba86e515feb79ffdeb7fc303a074a98ba39949b905dbde3ff4b7ec0"
+ },
+ "IXMtest_J17_s1_w19E7BCD2F-6D7E-4B39-9154-F93E4D539183": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/1b518cd2ea84a389c267662840f3d902d0129fab27696215db2488de6d4316c5"
+ },
+ "IXMtest_J20_s1_w1EEE65E52-7AD8-47C7-A286-6E84C5D77953": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/1c8b905c9519061d6d091e702b45274f4485c80dcf7fb1491e6b2723f5002180"
+ },
+ "IXMtest_J20_s5_w15709AA91-01B9-4959-963A-9D1D574D12E4": {
+  "split": "training",
+  "best_corr": 0.6602,
+  "dsb_match": null
+ },
+ "IXMtest_K01_s3_w1054711D8-52CF-4672-B3A0-EC9EC2E681C4": {
+  "split": "test",
+  "best_corr": 0.75,
+  "dsb_match": null
+ },
+ "IXMtest_K01_s5_w1A3DE001A-72D6-4321-8B25-4300AB0207AC": {
+  "split": "test",
+  "best_corr": 0.4108,
+  "dsb_match": null
+ },
+ "IXMtest_K02_s3_w1FE99F6CA-8D35-4496-8F52-DBE55EFAB7E6": {
+  "split": "training",
+  "best_corr": 0.7673,
+  "dsb_match": null
+ },
+ "IXMtest_K03_s5_w1DC4CE558-042C-482E-8CAE-FCCB57AA9A55": {
+  "split": "test",
+  "best_corr": 0.4152,
+  "dsb_match": null
+ },
+ "IXMtest_K05_s7_w1816D5E2A-B9D8-48DA-9FE6-CBC35FE38C8D": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/5f9d29d6388c700f35a3c29fa1b1ce0c1cba6667d05fdb70bd1e89004dcf71ed"
+ },
+ "IXMtest_K05_s9_w1647AEF60-D7B0-4D83-AFA5-2B05E968468F": {
+  "split": "test",
+  "best_corr": 0.4313,
+  "dsb_match": null
+ },
+ "IXMtest_K06_s9_w1787DFDA5-E2CE-40DB-9430-CC3766599BCC": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/ecb36c90cdd20245d89173c106f3c6a2d124d07bdea0ae202fb1efa49b0cd169"
+ },
+ "IXMtest_K11_s4_w139A2D71E-EC27-49CC-BDA0-1118747BDC76": {
+  "split": "training",
+  "best_corr": 0.5499,
+  "dsb_match": null
+ },
+ "IXMtest_K12_s1_w193D6C057-1AA9-4E2F-86EA-2E71961BE68B": {
+  "split": "validation",
+  "best_corr": 0.537,
+  "dsb_match": null
+ },
+ "IXMtest_K12_s6_w160D86D6B-648B-433E-9776-8A42DF40E5FB": {
+  "split": "training",
+  "best_corr": 0.6896,
+  "dsb_match": null
+ },
+ "IXMtest_K12_s7_w12A7857A5-3C92-4A08-8E81-2CA8A99F67AE": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/6fe2df6de1d962b90146c822bcefc84d0d3d6926fdfbacd3acdc9de830ee5622"
+ },
+ "IXMtest_K17_s5_w1BB3AD9D7-3A85-458C-AB1C-07A816C2C203": {
+  "split": "test",
+  "best_corr": 0.6764,
+  "dsb_match": null
+ },
+ "IXMtest_K18_s8_w11FC8D3EA-E30D-46B8-A45E-0399327AA8AC": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/cc88627344305b9a9b07f8bd042cb074c7a834c13de67ff4b24914ac68f07f6e"
+ },
+ "IXMtest_L01_s2_w1E5038251-DBA3-44D0-BC37-E43E2FC8C174": {
+  "split": "training",
+  "best_corr": 0.8165,
+  "dsb_match": null
+ },
+ "IXMtest_L01_s3_w1E7E0D198-5FB4-4E10-A27C-C46463DA9E06": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/a02ec007ae8feddb758078b1dfb8010c26886fd3c8babdc308ead8b4a63acbdb"
+ },
+ "IXMtest_L03_s2_w1AC4550E2-F824-4A58-9CC5-952AD9ECE76A": {
+  "split": "validation",
+  "best_corr": 0.4807,
+  "dsb_match": null
+ },
+ "IXMtest_L03_s6_w1BE79472D-5E2C-422F-A16E-7AC0691C0FD8": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/4596961c789d3b41916492918797724fe75128239fefc516c3ee75322b7926f0"
+ },
+ "IXMtest_L05_s2_w1B9C6FAC9-9D48-4184-8D9B-ABFC3BEC1125": {
+  "split": "validation",
+  "best_corr": 0.4906,
+  "dsb_match": null
+ },
+ "IXMtest_L06_s4_w14DD3575A-627B-4A71-91F0-3396DE0B33C4": {
+  "split": "training",
+  "best_corr": 0.4621,
+  "dsb_match": null
+ },
+ "IXMtest_L06_s5_w1610AE208-D6E8-4DC4-AC19-D26284AA8556": {
+  "split": "test",
+  "best_corr": 0.3677,
+  "dsb_match": null
+ },
+ "IXMtest_L10_s6_w12D12D64C-2639-4CA8-9BB4-99F92C9B7068": {
+  "split": "validation",
+  "best_corr": 0.9276,
+  "dsb_match": null
+ },
+ "IXMtest_L11_s4_w13C057BB5-9CFB-471F-84B5-72F80654CF81": {
+  "split": "validation",
+  "best_corr": 0.4802,
+  "dsb_match": null
+ },
+ "IXMtest_L13_s5_w14B7DEC0F-735B-428F-B8B4-F4FF32B6ED4A": {
+  "split": "training",
+  "best_corr": 0.3596,
+  "dsb_match": null
+ },
+ "IXMtest_L14_s5_w14B42C89E-7650-44AC-9D7B-50BE61EA307E": {
+  "split": "validation",
+  "best_corr": 0.4279,
+  "dsb_match": null
+ },
+ "IXMtest_L17_s1_w1DDC627E5-ADF1-441C-A437-D1D91CC0D498": {
+  "split": "training",
+  "best_corr": 0.392,
+  "dsb_match": null
+ },
+ "IXMtest_L21_s5_w122478CD2-80DC-4B4E-9BC8-A6F6239F4103": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/49edc2f7715100fb0390916e52b3fd11a921f02e59509dc987f67840a36250fc"
+ },
+ "IXMtest_M04_s3_w1A599DF67-1E7F-4A09-84FD-0080767A735C": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/a891bbc89143bca7a717386144eb061ec2d599cba24681389bcb3a2fedb8ff8c"
+ },
+ "IXMtest_M12_s5_w16D817EFA-C3C9-45DB-AC15-61BB143DEC62": {
+  "split": "training",
+  "best_corr": 0.4418,
+  "dsb_match": null
+ },
+ "IXMtest_M12_s7_w193E9BA0F-274A-4EE8-A0F0-6A58471A333A": {
+  "split": "test",
+  "best_corr": 0.2581,
+  "dsb_match": null
+ },
+ "IXMtest_M15_s8_w113217199-6161-475C-A786-265D0444C84B": {
+  "split": "training",
+  "best_corr": 0.7156,
+  "dsb_match": null
+ },
+ "IXMtest_M20_s3_w15C73A7C7-F81B-4583-AB8F-0A64336AF070": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/a486f6ed4b8781e7883e433d06a83dd66db3e8b36d45b9976c4214820ee22629"
+ },
+ "IXMtest_M23_s8_w118BC311D-A998-4161-8256-22839B2421F2": {
+  "split": "validation",
+  "best_corr": 0.6834,
+  "dsb_match": null
+ },
+ "IXMtest_N02_s8_w1B14E70A6-CACF-425C-A958-1285482357F3": {
+  "split": "training",
+  "best_corr": 0.6122,
+  "dsb_match": null
+ },
+ "IXMtest_N07_s5_w1D30ED7AB-503E-479D-B5BC-B66472568DE2": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/958114e5f37d5e1420b410bd716753b3e874b175f2b6958ebf1ec2bdf776e41f"
+ },
+ "IXMtest_N08_s2_w159DEEDD5-2882-4F9E-9048-F5BD2B918651": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/4d2cff9a0c8df3a7ef6100fda6f66e865a7670af6a18564767d8019b9ed2fd7b"
+ },
+ "IXMtest_N11_s4_w142A84EA3-47C3-4B49-B6CA-BBC6685BBE1E": {
+  "split": "test",
+  "best_corr": 0.5648,
+  "dsb_match": null
+ },
+ "IXMtest_N12_s7_w166EF3FAB-EA33-4B28-91E3-034A1654BAAE": {
+  "split": "validation",
+  "best_corr": 0.2997,
+  "dsb_match": null
+ },
+ "IXMtest_N12_s9_w1C98EC3CC-2F8E-4761-A21A-EBF14469AD40": {
+  "split": "test",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/aaa52100fafaa50877e777229cdf6cde7c422f145ff6719449b80631d9a3b0f6"
+ },
+ "IXMtest_N15_s3_w148785C31-5B78-47BA-8802-FB8F2CEA6BE2": {
+  "split": "training",
+  "best_corr": 0.5734,
+  "dsb_match": null
+ },
+ "IXMtest_N15_s8_w16DBEFA45-FE5A-4233-A1B9-89CA8CF81FB8": {
+  "split": "training",
+  "best_corr": 0.7486,
+  "dsb_match": null
+ },
+ "IXMtest_N18_s2_w1CC5ED51D-86C5-437D-8EDD-E56E4C949B3B": {
+  "split": "validation",
+  "best_corr": 0.5557,
+  "dsb_match": null
+ },
+ "IXMtest_N18_s5_w1A2FA7E05-3145-461D-9111-FAB41A7F6D6F": {
+  "split": "training",
+  "best_corr": 0.6514,
+  "dsb_match": null
+ },
+ "IXMtest_N21_s1_w14F264B20-62D6-47EC-9BCD-B9416AB302D9": {
+  "split": "test",
+  "best_corr": 0.9999,
+  "dsb_match": "stage1_train/e5a6c5e01e6a4ef676a2d975374e995dd55792ea317a8e110bebc37da83a4ce8"
+ },
+ "IXMtest_N23_s2_w16380EDDA-E5B8-4168-8BE7-F83AD9810680": {
+  "split": "training",
+  "best_corr": 0.5277,
+  "dsb_match": null
+ },
+ "IXMtest_N24_s7_w1AC0733FE-E0FD-45B2-930B-FEEAB052DB36": {
+  "split": "training",
+  "best_corr": 0.5996,
+  "dsb_match": null
+ },
+ "IXMtest_O01_s6_w11A23978B-BAAD-4287-B1F6-FFBCF45C5E2F": {
+  "split": "test",
+  "best_corr": 0.7956,
+  "dsb_match": null
+ },
+ "IXMtest_O02_s4_w1814603DA-DD56-44EF-98C5-AFF3B636F986": {
+  "split": "test",
+  "best_corr": 0.4748,
+  "dsb_match": null
+ },
+ "IXMtest_O04_s2_w19A18B0D8-8E8B-4572-A5C0-5C678F3AD54C": {
+  "split": "test",
+  "best_corr": 0.5134,
+  "dsb_match": null
+ },
+ "IXMtest_O07_s2_w148B3D2F0-D4D6-4F1A-88D3-F18574F52153": {
+  "split": "training",
+  "best_corr": 0.7418,
+  "dsb_match": null
+ },
+ "IXMtest_O07_s6_w17884A281-85EA-4DD8-9D5A-42427988AE36": {
+  "split": "training",
+  "best_corr": 0.5853,
+  "dsb_match": null
+ },
+ "IXMtest_O09_s2_w133C7EDCE-1C7C-41A6-9E52-7AD499E7CDC8": {
+  "split": "validation",
+  "best_corr": 0.5571,
+  "dsb_match": null
+ },
+ "IXMtest_O10_s8_w18F4DB020-BFB7-4F13-B99C-C39F8E54F85D": {
+  "split": "validation",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/2abc40c118bc7303592c8bb95a80361e27560854b8971ab34dcf91966575b1f2"
+ },
+ "IXMtest_O13_s3_w12D9C1C9C-C582-4080-B9BE-4807FA3E0843": {
+  "split": "validation",
+  "best_corr": 0.726,
+  "dsb_match": null
+ },
+ "IXMtest_O15_s6_w1A4844AB3-6D66-4B9A-8212-758E061C349F": {
+  "split": "training",
+  "best_corr": 0.6821,
+  "dsb_match": null
+ },
+ "IXMtest_O16_s2_w1F6F6A3A1-99E4-4029-B734-022806CF6D42": {
+  "split": "validation",
+  "best_corr": 0.5322,
+  "dsb_match": null
+ },
+ "IXMtest_O16_s3_w129E61E12-E398-496E-9408-092D2D70E74B": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/d52958107d0b1f0288f50f346a833df3df485b92d5516cfcb536e73ab7adafd0"
+ },
+ "IXMtest_O18_s1_w1C2EE9CCF-5055-4E56-BB3A-212A63545A90": {
+  "split": "training",
+  "best_corr": 0.5207,
+  "dsb_match": null
+ },
+ "IXMtest_O18_s7_w19C30A212-58D3-4030-AA4F-B0C4482F1F8A": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/876423522bdec1602917b94163a21e05fc7b692045219b7bc96cdaf638c33c25"
+ },
+ "IXMtest_O24_s5_w175443699-7C4C-4E5F-9C5F-57A342CC87DE": {
+  "split": "training",
+  "best_corr": 0.7471,
+  "dsb_match": null
+ },
+ "IXMtest_P01_s3_w1A7DC2612-9C11-4656-B100-102AF8FE8B43": {
+  "split": "validation",
+  "best_corr": 0.5995,
+  "dsb_match": null
+ },
+ "IXMtest_P05_s5_w18FC141F8-8BCA-4851-9000-31D080922BDD": {
+  "split": "training",
+  "best_corr": 0.7088,
+  "dsb_match": null
+ },
+ "IXMtest_P07_s8_w144364F25-950A-472C-A529-1A9AD0433B6C": {
+  "split": "test",
+  "best_corr": 0.1319,
+  "dsb_match": null
+ },
+ "IXMtest_P07_s8_w19D682C29-5685-4A33-8CAA-F0797DD7F021": {
+  "split": "test",
+  "best_corr": 0.7535,
+  "dsb_match": null
+ },
+ "IXMtest_P09_s4_w11E382363-8C26-4A73-9D8A-8193D66E5785": {
+  "split": "training",
+  "best_corr": 0.8427,
+  "dsb_match": null
+ },
+ "IXMtest_P10_s2_w130B9EBAE-801C-4AAC-A3CE-1C96EE2E6FF9": {
+  "split": "training",
+  "best_corr": 0.7553,
+  "dsb_match": null
+ },
+ "IXMtest_P10_s7_w1F78192AF-7D11-4D41-80F3-8CD6DB05AB57": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/700afb1cd830a808e3c6125749612e5d23fd9f9726049a9e0c2061997514e1a7"
+ },
+ "IXMtest_P13_s6_w1270AEE06-D31F-421C-8147-13644F4C5B94": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/b76ff33ae9da28f9cd8bdce465d45f1eca399db3ffa83847535708e0d511fe38"
+ },
+ "IXMtest_P15_s3_w10F5E9699-743C-4177-93CE-27CFD65A925E": {
+  "split": "validation",
+  "best_corr": 0.5834,
+  "dsb_match": null
+ },
+ "IXMtest_P15_s8_w1D26A5BC7-CF59-4027-B785-85AD33773609": {
+  "split": "test",
+  "best_corr": 0.7555,
+  "dsb_match": null
+ },
+ "IXMtest_P19_s6_w10EBAD15B-2822-48B9-B9C8-4DF5D80AB940": {
+  "split": "test",
+  "best_corr": 0.5204,
+  "dsb_match": null
+ },
+ "IXMtest_P21_s4_w19B7DC88B-10BB-4B51-9A10-9E30285688C1": {
+  "split": "test",
+  "best_corr": 0.6526,
+  "dsb_match": null
+ },
+ "IXMtest_P21_s5_w1ACEBEE91-BAFA-49E6-9D97-D07197400A15": {
+  "split": "validation",
+  "best_corr": 0.5777,
+  "dsb_match": null
+ },
+ "IXMtest_P23_s7_w13B627CB9-6C57-4049-AAD7-6468A051DD24": {
+  "split": "training",
+  "best_corr": 1.0,
+  "dsb_match": "stage1_train/bbfc4aab5645637680fa0ef00925eea733b93099f1944c0aea09b78af1d4eef2"
+ },
+ "IXMtest_P23_s9_w1CA355675-EEC7-40B6-82C8-DC7E52A7A825": {
+  "split": "training",
+  "best_corr": 0.6323,
+  "dsb_match": null
+ },
+ "IXMtest_P24_s9_w13AC6C03C-E8D7-4A23-B649-514BB4052F52": {
+  "split": "training",
+  "best_corr": 0.7698,
+  "dsb_match": null
+ }
+}

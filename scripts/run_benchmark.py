@@ -31,12 +31,23 @@ DATA = ROOT / "data" / "benchmarks" / "BBBC039"
 OUT = ROOT / "validation" / "results"
 
 
+def clean_images(split: str) -> list[str]:
+    """BBBC039 images of a split that do NOT appear in the Data Science Bowl 2018 data
+    (on which StarDist, and probably Cellpose's nuclei data, were trained). Found by
+    image correlation, see validation/results/bbbc039_in_dsb2018.json."""
+    info = json.loads((OUT / "bbbc039_in_dsb2018.json").read_text())
+    return [k for k, v in info.items() if v["split"] == split and not v["dsb_match"]]
+
+
 def save(name: str, res, extra: dict | None = None) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     pooled = res.pooled()
+    clean = res.subset(clean_images(res.split))
     doc = {"dataset": "BBBC039", "data_type": "real (expert annotations)",
            "split": res.split, "method": res.method, "params": res.params,
-           "pooled": pooled, "versions": library_versions(),
+           "pooled": pooled,
+           "pooled_not_in_dsb2018": clean.pooled() if clean.images else None,
+           "versions": library_versions(),
            "date": time.strftime("%Y-%m-%d"), **(extra or {})}
     (OUT / f"{name}.json").write_text(json.dumps(doc, indent=2))
     rows = res.per_image()
@@ -155,22 +166,29 @@ def _degraders(seed: int = 0):
         yield f"illumination ramp {g}x median", gradient(g)
 
 
-def stress(params: dict, split: str) -> None:
+def stress(params: dict, split: str, method: str = "classical-watershed",
+           only: list[str] | None = None, clean: bool = False) -> None:
     images = list(load_bbbc039(DATA, split))
+    if clean:
+        keep = set(clean_images(split))
+        images = [i for i in images if i.name in keep]
     corrected = json.loads(json.dumps(params))
     corrected.setdefault("preprocess", {})["background"] = "opening"
-    runs = [(n, f, params, "") for n, f in _degraders()]
-    runs += [(n, f, corrected, "background=opening")
-             for n, f in _degraders() if n.startswith(("original", "illumination"))]
+    runs = [(n, f, params, "") for n, f in _degraders() if not only or n in only]
+    if method == "classical-watershed" and not only:
+        runs += [(n, f, corrected, "background=opening")
+                 for n, f in _degraders() if n.startswith(("original", "illumination"))]
     rows = []
     for name, fn, prm, note in runs:
-        p = run_benchmark(images, params=prm, transform=fn).pooled()
+        p = run_benchmark(images, method=method, params=prm, transform=fn).pooled()
         show(f"{name} {note}", p)
         rows.append({"condition": name, "correction": note or "params as given",
                      **{k: round(p[k], 4) for k in ("precision", "recall", "f1", "ap",
                                                     "mean_iou")},
                      "splits": p["splits"], "merges": p["merges"]})
-    with open(OUT / f"stress_{split}.csv", "w", newline="") as f:
+    tag = "" if method == "classical-watershed" and not clean else f"_{method}"
+    tag += "_not_in_dsb" if clean else ""
+    with open(OUT / f"stress_{split}{tag}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -183,20 +201,26 @@ def main() -> None:
     e.add_argument("--split", required=True, choices=["training", "validation", "test"])
     e.add_argument("--params")
     e.add_argument("--name")
+    e.add_argument("--method", default="classical-watershed")
     t = sub.add_parser("tune")
     t.add_argument("--workers", type=int, default=4)
     s = sub.add_parser("stress")
     s.add_argument("--params")
     s.add_argument("--split", default="validation")
+    s.add_argument("--method", default="classical-watershed")
+    s.add_argument("--only", nargs="*", help="condition names to run (default: all)")
+    s.add_argument("--clean", action="store_true", help="only images not in DSB 2018")
     a = ap.parse_args()
     if a.cmd == "eval":
-        res = run_benchmark(load_bbbc039(DATA, a.split), params=load_params(a.params))
+        res = run_benchmark(load_bbbc039(DATA, a.split), method=a.method,
+                            params=load_params(a.params))
         name = a.name or f"{a.split}_{Path(a.params).stem if a.params else 'defaults'}"
         show(name, save(name, res, {"params_file": a.params}))
+        show(name + " (not in DSB)", res.subset(clean_images(a.split)).pooled())
     elif a.cmd == "tune":
         tune(a.workers)
     else:
-        stress(load_params(a.params), a.split)
+        stress(load_params(a.params), a.split, a.method, a.only, a.clean)
 
 
 if __name__ == "__main__":

@@ -37,3 +37,9 @@
 - Scripts: `download_bbbc039.py` (checksums, safe unzip), `run_benchmark.py` (eval, training-split grid search, stress tests).
 - Results: BBBC039 test split F1 0.898, AP 0.637 (tuned on training only, frozen before test); error analysis, stress tests and measurement agreement in VALIDATION.md. Raw results in `validation/results/`.
 - Notebook 04 (validation). Tests for the mask decoder and benchmark scoring.
+
+## 2026-12-19 — Phase 6: deep-learning comparison
+- Engine: `dl_methods` with StarDist (`2D_versatile_fluo`) and Cellpose-SAM (`cpsam_v2`) behind the common method interface; optional `ml` extra; `available` flag in `/api/methods`.
+- Benchmark: per-image timing, subset scoring, `--method`; stress tests per method; scores on the 41 BBBC039 test images that are not in DSB 2018 (training-data contamination check, `validation/results/bbbc039_in_dsb2018.json`).
+- Results and recommendation in VALIDATION.md; notebook 05.
+- UI: method picker in the Analysis tab; StarDist is the default (D6); deep-learning methods show their model settings; only layers a method produces are offered. Backend reports `results.layers`, always stores a mask, and returns 503 when an optional method is not installed.

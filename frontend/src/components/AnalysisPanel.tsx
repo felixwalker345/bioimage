@@ -16,17 +16,22 @@ import type {
   Calibration,
   ClassicalParams,
   DetectionParams,
+  GenericParams,
   MethodInfo,
+  MethodParams,
   NucleusInfo,
   PreprocessParams,
   SegmentationParams,
   SegmentationResult,
 } from '../api'
+import { isClassical } from '../api'
 
 interface Props {
+  methods: MethodInfo[]
+  onMethodChange: (name: string) => void
   method: MethodInfo
-  params: ClassicalParams
-  onChange: (p: ClassicalParams) => void
+  params: MethodParams
+  onChange: (p: MethodParams) => void
   onRun: () => void
   onReset: () => void
   running: boolean
@@ -49,26 +54,28 @@ function Section({ n, title }: { n: number; title: string }) {
   )
 }
 
-export function AnalysisPanel(props: Props) {
-  const { method, params, result, calibration: cal } = props
+function ClassicalControls({
+  method,
+  params,
+  onChange,
+}: {
+  method: MethodInfo
+  params: ClassicalParams
+  onChange: (p: ClassicalParams) => void
+}) {
   const { preprocess: pp, detection: dp, segmentation: sp } = params
   const help = (k: string) => method.descriptions[k]
   const setPP = (patch: Partial<PreprocessParams>) =>
-    props.onChange({ ...params, preprocess: { ...pp, ...patch } })
+    onChange({ ...params, preprocess: { ...pp, ...patch } })
   const setDP = (patch: Partial<DetectionParams>) =>
-    props.onChange({ ...params, detection: { ...dp, ...patch } })
+    onChange({ ...params, detection: { ...dp, ...patch } })
   const setSP = (patch: Partial<SegmentationParams>) =>
-    props.onChange({ ...params, segmentation: { ...sp, ...patch } })
+    onChange({ ...params, segmentation: { ...sp, ...patch } })
   const num = (v: string | number, fallback: number) => (typeof v === 'number' ? v : fallback)
   const auto = ['otsu', 'li', 'triangle'].includes(dp.threshold_method)
 
   return (
-    <Stack gap="sm" data-testid="detection-panel">
-      <Title order={5}>Nucleus segmentation</Title>
-      <Text size="xs" c="dimmed">
-        {method.description} Hover a field for an explanation.
-      </Text>
-
+    <>
       <Section n={1} title="Preprocessing" />
       <Select
         size="xs"
@@ -277,6 +284,79 @@ export function AnalysisPanel(props: Props) {
         />
       </Group>
 
+    </>
+  )
+}
+
+/** Controls for a deep-learning method: one input per parameter in its schema. */
+function GenericControls({
+  method,
+  params,
+  onChange,
+}: {
+  method: MethodInfo
+  params: GenericParams
+  onChange: (p: GenericParams) => void
+}) {
+  const nullable = (k: string) => method.defaults[k as keyof typeof method.defaults] === null
+  return (
+    <>
+      <Section n={1} title="Model settings" />
+      {Object.entries(params).map(([k, v]) =>
+        typeof v === 'string' ? (
+          <Text key={k} size="xs" title={method.descriptions[k]}>
+            Model: <b>{v}</b> (pretrained, used as published)
+          </Text>
+        ) : (
+          <NumberInput
+            key={k}
+            size="xs"
+            label={k.replace(/_/g, ' ')}
+            description={method.descriptions[k]}
+            placeholder={nullable(k) ? "model's own value" : undefined}
+            step={0.05}
+            decimalScale={3}
+            value={v ?? ''}
+            onChange={(x) => onChange({ ...params, [k]: typeof x === 'number' ? x : nullable(k) ? null : v })}
+          />
+        ),
+      )}
+      <Text size="xs" c="dimmed">
+        This network was not trained or tuned on your images. On BBBC039 (U2OS, Hoechst) it was
+        validated against expert annotations (see VALIDATION.md); check its outlines on your data.
+      </Text>
+    </>
+  )
+}
+
+export function AnalysisPanel(props: Props) {
+  const { method, params, result, calibration: cal } = props
+  return (
+    <Stack gap="sm" data-testid="detection-panel">
+      <Title order={5}>Nucleus segmentation</Title>
+      <Select
+        size="xs"
+        label="Method"
+        data-testid="method-select"
+        value={method.name}
+        allowDeselect={false}
+        onChange={(v) => v && props.onMethodChange(v)}
+        data={props.methods.map((m) => ({
+          value: m.name,
+          label: m.available ? m.title : `${m.title} (not installed)`,
+          disabled: !m.available,
+        }))}
+      />
+      <Text size="xs" c="dimmed">
+        {method.description}
+        {isClassical(method.name) && ' Hover a field for an explanation.'}
+      </Text>
+      {isClassical(method.name) ? (
+        <ClassicalControls method={method} params={params as ClassicalParams} onChange={props.onChange} />
+      ) : (
+        <GenericControls method={method} params={params as GenericParams} onChange={props.onChange} />
+      )}
+
       <Group grow mt="xs">
         <Button onClick={props.onRun} loading={props.running} data-testid="run-analysis">
           Run segmentation
@@ -309,11 +389,17 @@ export function AnalysisPanel(props: Props) {
                 <Table.Td>{result.results.border_labels.length}</Table.Td>
               </Table.Tr>
               <Table.Tr>
-                <Table.Td c="dimmed">Threshold</Table.Td>
-                <Table.Td>
-                  {result.results.threshold === null ? 'local (varies)' : result.results.threshold.toFixed(1)}
-                </Table.Td>
+                <Table.Td c="dimmed">Method</Table.Td>
+                <Table.Td data-testid="result-method">{result.params.method}</Table.Td>
               </Table.Tr>
+              {isClassical(result.params.method) && (
+                <Table.Tr>
+                  <Table.Td c="dimmed">Threshold</Table.Td>
+                  <Table.Td>
+                    {result.results.threshold === null ? 'local (varies)' : result.results.threshold.toFixed(1)}
+                  </Table.Td>
+                </Table.Tr>
+              )}
             </Table.Tbody>
           </Table>
           {result.results.warnings.map((w) => (

@@ -12,6 +12,7 @@ Metric definitions are in SCIENTIFIC_METHODS.md and evaluate.py.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -32,6 +33,7 @@ class ImageResult:
     matched_ious: list[float]  # IoU of each match at threshold 0.5
     splits: int
     merges: int
+    seconds: float = 0.0  # wall-clock time of the method on this image
 
     def counts(self, t: float = 0.5) -> tuple[int, int, int]:
         tp = self.tp[t]
@@ -56,6 +58,7 @@ class ImageResult:
                           if self.matched_ious else float("nan")),
             "splits": self.splits,
             "merges": self.merges,
+            "seconds": round(self.seconds, 3),
         }
 
 
@@ -84,6 +87,12 @@ class BenchmarkResult:
     dataset: str
     split: str
     images: list[ImageResult] = field(default_factory=list)
+
+    def subset(self, names) -> BenchmarkResult:
+        """The same result restricted to the named images (no re-running)."""
+        keep = set(names)
+        return BenchmarkResult(self.method, self.params, self.dataset, self.split,
+                               [r for r in self.images if r.name in keep])
 
     def per_image(self) -> list[dict]:
         return [r.row() for r in self.images]
@@ -114,6 +123,7 @@ class BenchmarkResult:
                 [r["count_error"] / r["n_true"] for r in rows if r["n_true"]])),
             "median_image_f1": float(np.median([r["f1"] for r in rows])),
             "worst_image_f1": float(min(r["f1"] for r in rows)),
+            "mean_seconds_per_image": float(np.mean([r.seconds for r in self.images])),
         }
 
 
@@ -132,6 +142,9 @@ def run_benchmark(images: Iterable[AnnotatedImage], method: str = "classical-wat
                              images[0].split if images else "")
     for item in images:
         plane = item.image if transform is None else transform(item.image)
+        t0 = time.perf_counter()
         pred = m.run(plane, p).labels
-        result.images.append(score_image(item.name, pred, item.labels))
+        scored = score_image(item.name, pred, item.labels)
+        scored.seconds = time.perf_counter() - t0
+        result.images.append(scored)
     return result

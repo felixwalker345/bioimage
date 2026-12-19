@@ -4,6 +4,10 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["bioimage-engine", "bioimage-backend"]
 
+[project.optional-dependencies]
+# Optional deep-learning methods: uv sync --extra ml
+ml = ["bioimage-engine[cellpose,stardist]"]
+
 [tool.uv.workspace]
 members = ["engine", "backend"]
 

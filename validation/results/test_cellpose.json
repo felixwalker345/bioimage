@@ -1,0 +1,83 @@
+{
+  "dataset": "BBBC039",
+  "data_type": "real (expert annotations)",
+  "split": "test",
+  "method": "cellpose",
+  "params": {
+    "model": "cpsam_v2",
+    "flow_threshold": 0.4,
+    "cellprob_threshold": 0.0,
+    "min_size": 15
+  },
+  "pooled": {
+    "n_images": 50,
+    "n_true": 5720,
+    "n_pred": 5477,
+    "precision": 0.9788205221836772,
+    "recall": 0.9372377622377622,
+    "f1": 0.9575779226578548,
+    "ap": 0.7937574637351398,
+    "ap_by_threshold": {
+      "0.5": 0.9186,
+      "0.55": 0.9134,
+      "0.6": 0.9049,
+      "0.65": 0.8962,
+      "0.7": 0.8869,
+      "0.75": 0.8705,
+      "0.8": 0.844,
+      "0.85": 0.785,
+      "0.9": 0.6315,
+      "0.95": 0.2866
+    },
+    "mean_iou": 0.9280429229946984,
+    "mean_dice": 0.9613525974677041,
+    "splits": 25,
+    "merges": 100,
+    "mean_abs_count_error": 5.14,
+    "mean_rel_count_error": -0.04061594027127194,
+    "median_image_f1": 0.9633249641319943,
+    "worst_image_f1": 0.6929133858267716,
+    "mean_seconds_per_image": 14.916454891720003
+  },
+  "pooled_not_in_dsb2018": {
+    "n_images": 41,
+    "n_true": 4708,
+    "n_pred": 4499,
+    "precision": 0.9784396532562791,
+    "recall": 0.9350042480883602,
+    "f1": 0.9562289562289562,
+    "ap": 0.7915742237141506,
+    "ap_by_threshold": {
+      "0.5": 0.9161,
+      "0.55": 0.911,
+      "0.6": 0.9031,
+      "0.65": 0.8944,
+      "0.7": 0.8844,
+      "0.75": 0.8672,
+      "0.8": 0.8414,
+      "0.85": 0.7822,
+      "0.9": 0.6296,
+      "0.95": 0.2864
+    },
+    "mean_iou": 0.927903964357055,
+    "mean_dice": 0.9612807650800169,
+    "splits": 21,
+    "merges": 85,
+    "mean_abs_count_error": 5.341463414634147,
+    "mean_rel_count_error": -0.04340727879250883,
+    "median_image_f1": 0.9632352941176471,
+    "worst_image_f1": 0.6929133858267716,
+    "mean_seconds_per_image": 14.902386994463422
+  },
+  "versions": {
+    "python": "3.13.18",
+    "bioimage-engine": "0.1.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-image": "0.26.0",
+    "tifffile": "2026.12.12",
+    "imageio": "2.38.2"
+  },
+  "date": "2026-12-19",
+  "params_file": null
+}

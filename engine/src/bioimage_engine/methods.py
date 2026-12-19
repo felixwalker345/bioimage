@@ -62,7 +62,15 @@ class ClassicalWatershed:
         return SegmentationResult(labels, det.seeds, intermediates, warnings, det.threshold)
 
 
-METHODS: dict[str, SegmentationMethod] = {m.name: m() for m in (ClassicalWatershed,)}
+def _all_methods() -> tuple:
+    from .dl_methods import CellposeMethod, StarDistMethod
+
+    return (ClassicalWatershed, StarDistMethod, CellposeMethod)
+
+
+# Deep-learning methods are always listed; they raise a clear error when run without the
+# optional packages installed (see dl_methods).
+METHODS: dict[str, SegmentationMethod] = {m.name: m() for m in _all_methods()}
 
 
 def get_method(name: str) -> SegmentationMethod:

@@ -15,6 +15,11 @@ dependencies = [
   "pandas>=2.2",
 ]
 
+[project.optional-dependencies]
+# Deep-learning methods (Phase 6). Optional: the app works without them.
+cellpose = ["cellpose>=4.2"]
+stardist = ["stardist>=0.9.2", "tensorflow>=2.18"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

@@ -56,7 +56,38 @@
     "mean_abs_count_error": 11.42,
     "mean_rel_count_error": -0.10255897308244569,
     "median_image_f1": 0.9088535485402326,
-    "worst_image_f1": 0.22727272727272727
+    "worst_image_f1": 0.22727272727272727,
+    "mean_seconds_per_image": 0.09096794471999772
+  },
+  "pooled_not_in_dsb2018": {
+    "n_images": 41,
+    "n_true": 4708,
+    "n_pred": 4225,
+    "precision": 0.9472189349112426,
+    "recall": 0.8500424808836023,
+    "f1": 0.8960035822232173,
+    "ap": 0.6329878347711287,
+    "ap_by_threshold": {
+      "0.5": 0.8116,
+      "0.55": 0.7945,
+      "0.6": 0.7788,
+      "0.65": 0.7626,
+      "0.7": 0.7413,
+      "0.75": 0.7093,
+      "0.8": 0.6506,
+      "0.85": 0.5565,
+      "0.9": 0.3856,
+      "0.95": 0.139
+    },
+    "mean_iou": 0.8940451587985396,
+    "mean_dice": 0.941417014270459,
+    "splits": 62,
+    "merges": 182,
+    "mean_abs_count_error": 11.78048780487805,
+    "mean_rel_count_error": -0.10847862998464625,
+    "median_image_f1": 0.9086161879895561,
+    "worst_image_f1": 0.22727272727272727,
+    "mean_seconds_per_image": 0.09112681602438812
   },
   "versions": {
     "python": "3.13.18",
@@ -67,6 +98,6 @@
     "tifffile": "2026.12.12",
     "imageio": "2.38.2"
   },
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "params_file": "validation/results/tuned_params.json"
 }

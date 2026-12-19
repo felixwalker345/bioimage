@@ -179,6 +179,10 @@ class AnalysisStore:
             "border_labels": border.tolist(),
             "warnings": result.warnings,
             "summary": summary,
+            # image layers this method can show (deep-learning methods have no
+            # intermediate images; their mask is simply "inside any nucleus")
+            "layers": [k for k in ("processed", "seed_map", "background", "landscape")
+                       if k in result.intermediates],
         }
         manifest = build_manifest(
             kind="segmentation",
@@ -191,8 +195,7 @@ class AnalysisStore:
         for k in ("processed", "seed_map", "background", "landscape"):
             if k in result.intermediates:
                 arrays[k] = result.intermediates[k].astype(np.float32)
-        if "mask" in result.intermediates:
-            arrays["mask"] = result.intermediates["mask"]
+        arrays["mask"] = result.intermediates.get("mask", result.labels > 0)
         analysis_id = self._save(manifest, arrays)
         table.to_csv(self.dir / analysis_id / "measurements.csv", index=False)
         return {**manifest, "seeds": result.seeds.tolist()}

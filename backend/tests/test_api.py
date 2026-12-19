@@ -163,6 +163,9 @@ def test_methods_listed(client):
     methods = client.get("/api/methods").json()
     assert methods[0]["name"] == "classical-watershed"
     assert methods[0]["defaults"]["segmentation"]["landscape"] == "distance"
+    names = {m["name"]: m for m in methods}
+    assert {"stardist", "cellpose"} <= set(names)
+    assert all(isinstance(m["available"], bool) for m in methods)
 
 
 def test_segmentation_run_layers_and_object_lookup(client):

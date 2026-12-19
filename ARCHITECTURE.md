@@ -1,9 +1,9 @@
 # Architecture
 
-_Status: Phases 1–5 implemented (Phase 5 adds `datasets`, `benchmark`, `scripts/run_benchmark.py`, `validation/results/`); Phases 1–4: (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phases 1–6 implemented (Phase 6 adds `dl_methods`: StarDist and Cellpose-SAM behind the same method interface, optional `ml` extra; Phase 5 adds `datasets`, `benchmark`, `scripts/run_benchmark.py`, `validation/results/`); Phases 1–4: (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
-1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry + `classical`, later `cellpose`, `stardist`), `measure`, `qc`, `evaluate`, `datasets` (annotated benchmark loaders), `benchmark` (runs a method over a dataset and scores it), `synthetic`, `provenance`.
+1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry: `classical-watershed`, and `stardist`, `cellpose` from `dl_methods`, which need the optional `ml` extra and report `available`), `measure`, `qc`, `evaluate`, `datasets` (annotated benchmark loaders), `benchmark` (runs a method over a dataset and scores it), `synthetic`, `provenance`.
 2. **Backend** (FastAPI, `backend/`): file upload, display rendering, method listing, analysis runs, exports. Local filesystem storage under `workspace/`.
 3. **Frontend** (`frontend/`): React 19 + TypeScript + Vite + Mantine 9. `src/api.ts` (typed client), `src/viewport.ts` (zoom/pan maths, unit-tested), `components/ImageViewer.tsx`, `components/MetadataPanel.tsx`. Vite proxies `/api` to the backend.
 4. **Notebooks and scripts**: learning notebooks and the benchmark runner, calling the engine directly.
@@ -29,7 +29,7 @@ class SegmentationResult:
 ```
 
 ## Dependencies
-See spec §6.
+See spec §6. Core: numpy, scipy, scikit-image, tifffile, imageio, pydantic, pandas, FastAPI. Optional `ml` extra (Phase 6): cellpose 4.2 (+ PyTorch), stardist 0.9 (+ TensorFlow), kept out of the default install because they add several GB.
 
 ## Current API
 | Method | Path | Purpose |

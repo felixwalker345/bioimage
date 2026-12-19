@@ -1,6 +1,6 @@
 # Validation
 
-_Status: Phase 5 done (2026-12-18). Classical watershed benchmarked on BBBC039 (real data). BBBC038/DSB generalisation and ML comparison are still to do (Phase 6)._
+_Status: Phase 6 done (2026-12-19). Classical watershed, StarDist and Cellpose-SAM benchmarked on BBBC039 (real data). Generalisation to other datasets (e.g. BBBC038 fluorescence subset) is not yet measured._
 
 ## Datasets
 | Dataset | Type | Licence | Role |
@@ -78,6 +78,63 @@ The images are real; the degradations are added in software, so these test robus
 - Pure linear contrast scaling has *no* effect, because Otsu's threshold scales with the image. That is why low contrast is modelled as weaker signal over a fixed noise floor.
 - Blur merges neighbours (merges 191 → 304) and worsens boundaries.
 - Uneven illumination is the most damaging condition, and background subtraction fixes it completely. On evenly lit images, background subtraction costs a little (F1 0.880 → 0.870). So: switch it on when illumination is uneven.
+
+## Results: deep learning vs classical (Phase 6)
+**Methods.** Classical watershed with the training-tuned parameters; StarDist `2D_versatile_fluo` and Cellpose-SAM `cpsam_v2` with their published weights and default thresholds (no training or tuning on BBBC039). Same images, same scoring code. CPU only (4 cores, no GPU).
+
+**Contamination check.** StarDist was trained on a subset of DSB 2018, and Cellpose-SAM's training data include a nuclei set built partly from DSB. Every BBBC039 image was compared with every DSB 2018 image (stage 1 train/test, stage 2) after shrinking to 64 × 86 px and normalising: 43 of 200 BBBC039 images have an identical DSB image (correlation 1.0; the highest otherwise was 0.93), including 9 of the 50 test images (`validation/results/bbbc039_in_dsb2018.json`). **Headline numbers use the 41 test images that are in no DSB set.** Cellpose-SAM's full training data could not be checked image by image.
+
+**Test split, 41 images not in DSB (4,708 nuclei):**
+| Method | Precision | Recall | F1 | AP 0.5:0.95 | Mean IoU | Mean Dice | Splits | Merges | Mean abs. count error | Seconds / image (CPU) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Classical (tuned) | 0.947 | 0.850 | 0.896 | 0.633 | 0.894 | 0.941 | 62 | 182 | 11.8 | 0.09 |
+| StarDist | **0.992** | 0.912 | 0.950 | 0.753 | 0.912 | 0.953 | **6** | **80** | 9.2 | 0.28 |
+| Cellpose-SAM | 0.978 | **0.935** | **0.956** | **0.792** | **0.928** | **0.961** | 21 | 85 | **5.3** | 14.9 |
+
+Validation split (41 images not in DSB) gives the same ranking: F1 0.883 / 0.955 / 0.964, AP 0.619 / 0.757 / 0.803. All 50 test images: F1 0.898 / 0.951 / 0.958 (contamination made little difference here).
+
+**Paired comparison** (per image, 41 clean test images; 95 % interval from 5,000 bootstrap resamples of images, `paired_comparison_test_not_in_dsb.json`):
+| Comparison | Difference in pooled F1 | 95 % interval | Images where the first is better |
+|---|---|---|---|
+| StarDist − classical | +0.054 | +0.045 to +0.064 | 40 of 41 (1 tie) |
+| Cellpose-SAM − classical | +0.060 | +0.050 to +0.072 | 40 of 41 (1 tie) |
+| Cellpose-SAM − StarDist | +0.006 | +0.003 to +0.010 | 30 of 41 (1 tie) |
+
+On the hardest test image (`IXMtest_A12_s7`, small packed nuclei) F1 is 0.23 classical, 0.58 StarDist, 0.69 Cellpose-SAM.
+
+**Measurement agreement** (matched nuclei, 41 clean test images; ratio predicted / annotated):
+| Method | Matched | Area: median (middle 50 %) | Area within ±10 % | Integrated intensity: median | Within ±10 % |
+|---|---|---|---|---|---|
+| Classical | 4,002 | 0.958 (0.897–1.013) | 67 % | 0.974 | 81 % |
+| StarDist | 4,295 | 1.040 (1.003–1.079) | 79 % | 1.023 | 92 % |
+| Cellpose-SAM | 4,402 | 1.009 (0.974–1.042) | 86 % | 1.006 | 94 % |
+
+The classical method draws outlines ~4 % too small and StarDist ~4 % too large (its 32-ray polygons slightly overshoot). Cellpose-SAM is nearly unbiased (+1 %) and the most consistent: 86 % of its areas are within 10 % of the expert's.
+
+**Robustness** (validation, 41 clean images; same degradations as in Phase 5):
+| Condition | Classical F1 | StarDist F1 | Cellpose-SAM F1 |
+|---|---|---|---|
+| original | 0.883 | 0.955 | 0.964 |
+| gaussian noise sd=10 | 0.874 | 0.955 | not run |
+| gaussian noise sd=25 | 0.855 | 0.955 | not run |
+| gaussian noise sd=50 | 0.834 | 0.953 | pending |
+| signal x0.5 + noise sd=10 | 0.862 | 0.955 | not run |
+| signal x0.25 + noise sd=10 | 0.842 | 0.955 | pending |
+| blur sigma=1.5 | 0.879 | 0.953 | not run |
+| blur sigma=3.0 | 0.853 | 0.945 | pending |
+| illumination ramp 2.0x median | 0.851 (with background subtraction: 0.842) | 0.953 | not run |
+| illumination ramp 5.0x median | 0.557 (with background subtraction: 0.887) | 0.886 | pending |
+
+Cellpose-SAM cells marked pending are still running (CPU only; ~10 min per condition).
+
+**Interpretation.**
+- Both pretrained networks are clearly and consistently better than the classical method on this dataset: about half the missed nuclei, far fewer merges, and tighter outlines (AP +0.12 to +0.16). The gain is not an artefact of training-data overlap.
+- Cellpose-SAM is slightly better than StarDist (F1 +0.006, AP +0.04), mainly by finding more nuclei, but is ~50 times slower on this CPU and its weights are non-commercial.
+- StarDist is nearly insensitive to added noise and weak signal, because it normalises each image by percentiles and has learned what nuclei look like at many noise levels. The classical method's single threshold is not.
+- Strong uneven illumination still hurts StarDist (F1 0.955 → 0.886); the classical method with background subtraction reaches the same level (0.887).
+- Nothing here shows how any of the three methods performs on other cell types or microscopes.
+
+**Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image.
 
 ### Not yet established
 - Performance on other cell types, magnifications, stains or microscopes (BBBC039 is one cell line, one setup). BBBC038/DSB generalisation is planned for Phase 6.

@@ -189,21 +189,31 @@ export interface ClassicalParams {
   segmentation: SegmentationParams
 }
 
+/** Parameters of a deep-learning method: a flat set of numbers / strings (or null = model default). */
+export type GenericParams = Record<string, number | string | null>
+export type MethodParams = ClassicalParams | GenericParams
+
 export interface MethodInfo {
   name: string
   title: string
   description: string
-  defaults: ClassicalParams
+  available: boolean
+  defaults: MethodParams
   descriptions: Record<string, string>
 }
+
+export const isClassical = (name: string) => name === 'classical-watershed'
+
+export const DEFAULT_METHOD = 'stardist'  // decision D6 (Felix, 2026-12-19)
 
 export interface SegmentationResult {
   id: string
   kind: 'segmentation'
   created_at: string
   inputs: Record<string, unknown>
-  params: ClassicalParams & { method: string }
+  params: (ClassicalParams | GenericParams) & { method: string }
   results: {
+    layers: string[]
     n_objects: number
     n_seeds: number
     threshold: number | null
@@ -243,6 +253,7 @@ export async function getMethods(): Promise<MethodInfo[]> {
     name: m.name,
     title: m.title,
     description: m.description,
+    available: m.available ?? true,
     defaults: m.defaults,
     descriptions: schemaDescriptions(m.schema),
   }))
@@ -252,7 +263,7 @@ export async function runSegmentation(
   imageId: string,
   plane: { channel: number; z: number; t: number },
   method: string,
-  params: ClassicalParams,
+  params: MethodParams,
 ): Promise<SegmentationResult> {
   const res = await fetch(`/api/images/${imageId}/segmentations`, {
     method: 'POST',

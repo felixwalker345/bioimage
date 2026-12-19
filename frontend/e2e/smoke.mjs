@@ -38,6 +38,14 @@ await page.screenshot({ path: `${shots}/01_ome_tiff.png` })
 
 // segmentation on channel 0 (Phases 2-3)
 await page.getByRole('tab', { name: 'Analysis' }).click()
+// StarDist is the default method when installed (decision D6); the classical checks
+// below select the classical method explicitly.
+const methodSelect = page.getByTestId('method-select')
+const stardistAvailable = (await page.request.get(base + '/api/methods').then((r) => r.json()))
+  .some((m) => m.name === 'stardist' && m.available)
+if (stardistAvailable) check((await methodSelect.inputValue()).startsWith('StarDist'), 'StarDist is the default method')
+await methodSelect.click()
+await page.getByRole('option', { name: /^Classical/ }).click()
 await page.getByTestId('run-analysis').click()
 await page.getByTestId('analysis-results').waitFor()
 const nObj = Number(await page.getByTestId('n-objects').textContent())
@@ -88,6 +96,22 @@ check(csv.trim().split('\n').length === nObj + 1, 'CSV export has a header and o
 const zip = await page.request.get(base + (await page.getByTestId('export-zip').getAttribute('href')))
 check(zip.ok() && (await zip.body()).length > 1000, 'ZIP export downloads')
 await page.getByRole('tab', { name: 'Summary' }).click()
+
+// deep-learning method (Phase 6), when installed
+if (stardistAvailable) {
+  await methodSelect.click()
+  await page.getByRole('option', { name: /^StarDist/ }).click()
+  await page.getByText('Model settings').waitFor()
+  await page.getByTestId('run-analysis').click()
+  await page.waitForFunction(() => document.querySelector('[data-testid=result-method]')?.textContent === 'stardist', null, { timeout: 120000 })
+  const nSd = Number(await page.getByTestId('n-objects').textContent())
+  check(Math.abs(nSd - 60) <= 6, `StarDist segments the synthetic image (${nSd} nuclei, 60 true)`)
+  check((await page.getByText('Distance map', { exact: true }).count()) === 0, 'no classical-only layers offered for StarDist')
+  check(Number(await page.getByTestId('summary-count').textContent()) === nSd, 'summary follows the StarDist result')
+  await page.screenshot({ path: `${shots}/09_stardist.png` })
+  await methodSelect.click()
+  await page.getByRole('option', { name: /^Classical/ }).click()
+}
 
 // channel switch
 await page.getByRole('combobox', { name: 'Channel' }).click()

@@ -1,0 +1,32 @@
+{
+ "stardist_vs_tuned": {
+  "pooled_f1_diff": 0.0543,
+  "ci95": [
+   0.0454,
+   0.0639
+  ],
+  "images_better": 40,
+  "ties": 1,
+  "n_images": 41
+ },
+ "cellpose_vs_tuned": {
+  "pooled_f1_diff": 0.0602,
+  "ci95": [
+   0.05,
+   0.0717
+  ],
+  "images_better": 40,
+  "ties": 1,
+  "n_images": 41
+ },
+ "cellpose_vs_stardist": {
+  "pooled_f1_diff": 0.0059,
+  "ci95": [
+   0.0025,
+   0.0096
+  ],
+  "images_better": 30,
+  "ties": 1,
+  "n_images": 41
+ }
+}
