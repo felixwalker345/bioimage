@@ -17,8 +17,9 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
-from skimage import measure
+from skimage import measure, segmentation
 
 from .io import Calibration
 from .segmentation import border_labels
@@ -72,6 +73,14 @@ FEATURES: dict[str, Feature] = {
     "intensity_integrated_bgsub": Feature(
         "intensity·px²", "intensity_integrated − area × image background level. Proportional to "
         "total stain (e.g. DNA content) only if acquisition is linear and unsaturated.", False),
+    "background_local": Feature(
+        "intensity", "Median raw intensity of a ring 2–8 px outside this nucleus, other nuclei "
+        "excluded. Falls back to the image background when the ring has < 20 free pixels.",
+        False),
+    "intensity_integrated_localbg": Feature(
+        "intensity·px²", "intensity_integrated − area × background_local. Like "
+        "intensity_integrated_bgsub but robust to background that varies across the image "
+        "(uneven illumination, out-of-focus haze). Used for DNA content.", False),
     "saturated_fraction": Feature(
         "1", "Fraction of nucleus pixels at the maximum value of the data type. Any "
         "saturation makes intensity measurements underestimates.", False),
@@ -136,6 +145,45 @@ def background_level(intensity: np.ndarray, labels: np.ndarray) -> float:
     return float(np.median(outside)) if outside.size else 0.0
 
 
+LOCAL_BG_INNER = 2  # px kept free around every nucleus (its blurred edge is not background)
+LOCAL_BG_OUTER = 8  # px: outer edge of the ring
+LOCAL_BG_MIN_PX = 20
+
+
+def local_background(intensity: np.ndarray, labels: np.ndarray, global_bg: float,
+                     inner: int = LOCAL_BG_INNER, outer: int = LOCAL_BG_OUTER,
+                     min_px: int = LOCAL_BG_MIN_PX) -> dict[int, float]:
+    """Per-nucleus background: median of a ring ``inner``..``outer`` px outside the nucleus.
+
+    Pixels within ``inner`` px of *any* nucleus are excluded, so a neighbour's glow does
+    not count as background. Each ring pixel belongs to the nearest nucleus
+    (``expand_labels``). Rings with fewer than ``min_px`` free pixels (crowded nuclei) fall
+    back to ``global_bg``.
+    """
+    ids = np.unique(labels)
+    ids = ids[ids > 0]
+    if ids.size == 0:
+        return {}
+    near_any = ndi.binary_dilation(labels > 0, iterations=inner)
+    ring = np.where(near_any, 0, segmentation.expand_labels(labels, outer))
+    counts = ndi.sum_labels(np.ones_like(ring), ring, ids)
+    med = ndi.median(intensity, ring, ids)
+    return {int(i): (float(m) if c >= min_px else float(global_bg))
+            for i, m, c in zip(ids, np.atleast_1d(med), np.atleast_1d(counts), strict=True)}
+
+
+UNEVEN_BACKGROUND_WARN = 0.25  # ~3x the median BBBC039 image (0.06); see VALIDATION.md
+
+
+def background_unevenness(local_bg: dict[int, float], signal: float) -> float:
+    """Spread of local backgrounds (95th − 5th percentile) relative to the typical nuclear
+    signal above background. 0 = flat background; on BBBC039 the median image is ~0.06."""
+    v = np.array(list(local_bg.values()), float)
+    if v.size < 5 or not np.isfinite(signal) or signal <= 0:
+        return float("nan")
+    return float((np.percentile(v, 95) - np.percentile(v, 5)) / signal)
+
+
 def measure_nuclei(labels: np.ndarray, intensity: np.ndarray,
                    calibration: Calibration | None = None) -> pd.DataFrame:
     """One row per nucleus. ``intensity`` must be the original (raw) 2D plane."""
@@ -147,6 +195,7 @@ def measure_nuclei(labels: np.ndarray, intensity: np.ndarray,
     raw = intensity.astype(np.float64)
     sat_value = np.iinfo(intensity.dtype).max if intensity.dtype.kind in "ui" else None
     bg = background_level(raw, labels)
+    lbg = local_background(raw, labels, bg)
     border = set(border_labels(labels).tolist())
 
     rows: list[dict[str, Any]] = []
@@ -180,6 +229,8 @@ def measure_nuclei(labels: np.ndarray, intensity: np.ndarray,
             "intensity_max": float(pix.max()),
             "intensity_integrated": float(pix.sum()),
             "intensity_integrated_bgsub": float(pix.sum() - bg * pix.size),
+            "background_local": lbg[p.label],
+            "intensity_integrated_localbg": float(pix.sum() - lbg[p.label] * pix.size),
             "saturated_fraction": float((pix >= sat_value).mean()) if sat_value else 0.0,
             "nearest_neighbour_distance": np.nan,
             "touches_border": p.label in border,
@@ -210,6 +261,14 @@ def column_units(df: pd.DataFrame) -> dict[str, str]:
         else:
             units[col] = FEATURES[col].unit if col in FEATURES else ""
     return units
+
+
+def _unevenness(df: pd.DataFrame) -> float | None:
+    if "background_local" not in df:
+        return None
+    signal = float(np.median(df["intensity_mean"] - df["background_local"]))
+    v = background_unevenness(dict(enumerate(df["background_local"])), signal)
+    return None if not np.isfinite(v) else v
 
 
 def summarise(df: pd.DataFrame, image_shape: tuple[int, int],
@@ -250,6 +309,7 @@ def summarise(df: pd.DataFrame, image_shape: tuple[int, int],
                         for f in ("small", "large", "irregular", "border", "saturated")},
         "image_area_px": area_px,
         "intensity_background": intensity_background,
+        "background_unevenness": _unevenness(df) if n else None,
         "features": stats,
     }
     # Clark-Evans aggregation index R = observed mean NND / expected under complete

@@ -66,7 +66,7 @@ export function CellCyclePanel({ report }: { report: CellCycleReport }) {
         barmode: 'stack' as const,
         showlegend: true,
         legend: { orientation: 'h' as const, y: 1.15, font: { size: 10 } },
-        xaxis: { title: { text: report.relative ? 'DNA content (G1 = 1)' : 'Integrated DNA-stain intensity (background-subtracted)' } },
+        xaxis: { title: { text: report.relative ? 'DNA content (G1 = 1)' : 'Integrated DNA-stain intensity (local background subtracted)' } },
         yaxis: { title: { text: 'Nuclei' } },
         margin: { l: 50, r: 10, t: 30, b: 45 },
       },

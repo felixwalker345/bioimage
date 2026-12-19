@@ -452,6 +452,7 @@ export interface CellCycleReport {
   unit: string
   relative: boolean
   assumption: string
+  dna_column?: string
   result: {
     n_used: number
     n_excluded: number

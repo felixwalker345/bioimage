@@ -69,7 +69,7 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Phase 3 acceptance on synthetic data: F1@0.5 ≥ 0.98 and mean matched IoU ≈ 0.93, but only 93–97 % of matched nuclei (not all) reach IoU ≥ 0.8; the shortfall is touching pairs with misplaced boundaries and occasional merges.
 - `POST /api/images/{id}/detections` (Phase 2) is kept for API use; the UI now uses segmentations.
 - Shape features are unreliable for very small nuclei (radius < ~8 px; circularity can exceed 1) — documented, not flagged per nucleus yet.
-- Background for intensity subtraction is one global median; no local background yet.
+- Local background (ring 2–8 px) can be inflated by an unsegmented bright object beside a nucleus; the uneven-background warning (score > 0.25) fires on 1 of 197 BBBC039 images for that reason.
 - Clark–Evans R has no edge correction and no significance test (stated in UI).
 - Anisotropic pixel sizes are not converted to µm (pixel units only).
 - Dim nuclei below the global threshold are missed (visible in notebook 01); the local method or a lower threshold scale helps.
@@ -86,7 +86,8 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 
 - Cell-cycle staging measures DNA content, not phase: G2 and M are not separated, and two merged G1 nuclei look like one G2/M nucleus. Fractions carry random error of roughly 2–12 percentage points (synthetic tests; larger for small n and wide peaks). The flat-S assumption is an approximation. Pooled reports normalise each image by its own G1 peak, which assumes each image contains a G1 population.
 
+- Phase 8 (local background, 2026-12-19): per-nucleus ring background (`background_local`, `intensity_integrated_localbg`), `background_unevenness` in the summary with a warning above 0.25; cell-cycle staging uses it. Under a 2× illumination ramp, staging with the global background failed (G1 CV 0.25) and with the local one matched the original (G1 CV 0.10, 99 % same calls).
+
 ## Immediate next actions
 1. Felix to choose the next Phase 8 step (options: local background for intensity, more morphology, a second marker channel for direct phase markers).
-2. Warn when the background varies strongly across the image.
-3. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
+2. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.

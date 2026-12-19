@@ -715,7 +715,9 @@ for name in ["gates", "mixture_model"]:
 
 BBBC039 images were taken with different exposures, so one image's G1 peak can be 16 times brighter than another's. Pooling raw values would smear the peaks. So each image is divided by **its own** G1 peak first (`normalise_per_image`), making G1 = 1 and G2/M ≈ 2 in every image.
 
-Nuclei that touch the border (cut off) or carry a QC flag (tiny, irregular, saturated...) are left out: they would add false low or high values."""),
+Nuclei that touch the border (cut off) or carry a QC flag (tiny, irregular, saturated...) are left out: they would add false low or high values.
+
+**Which background?** These tables use one background value per image (`intensity_integrated_bgsub`). The app now subtracts a *local* background measured in a ring around each nucleus (`intensity_integrated_localbg`). On BBBC039 the two give almost the same answer because the background is flat; with uneven illumination only the local one still works (VALIDATION.md, "Local background")."""),
     code("""def pooled(source):
     d = pd.read_csv(RES / f"dna_content/bbbc039_{source}.csv")
     use = usable_mask(d.touches_border.values, d.qc_flags.fillna("").values)

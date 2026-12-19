@@ -1,0 +1,7 @@
+ramp_x_median,background,n_used,ratio,g1_cv,sub-G1,G1,S,G2/M,>4N,same_call_as_original,warnings
+0.0,global,17854,2.0199,0.105,0.0307,0.5725,0.2415,0.1428,0.0125,1.0,none
+0.0,local,17851,2.0375,0.1013,0.0285,0.5647,0.2534,0.1387,0.0147,1.0,none
+2.0,global,17854,2.5,0.2488,0.0001,0.4479,0.5049,0.0343,0.0127,0.6098,"No G2/M peak found near twice the G1 position; G2/M gate placed at 2x G1 (few G2/M cells, or the histogram is too noisy).; Fitted G2/G1 ratio is 2.50, not about 2: intensity may not be proportional to DNA content (saturation, uneven illumination, poor segmentation), or the peaks were misidentified.; G1 peak is wide (CV 25%): S phase cannot be separated reliably from G1 and G2/M."
+2.0,local,17851,2.0322,0.102,0.0279,0.5655,0.2515,0.1405,0.0146,0.9919,none
+5.0,global,17127,2.4557,0.4,0.0,0.54,0.0,0.4533,0.0067,0.5505,"No G2/M peak found near twice the G1 position; G2/M gate placed at 2x G1 (few G2/M cells, or the histogram is too noisy).; Fitted G2/G1 ratio is 2.46, not about 2: intensity may not be proportional to DNA content (saturation, uneven illumination, poor segmentation), or the peaks were misidentified.; G1 peak is wide (CV 40%): S phase cannot be separated reliably from G1 and G2/M."
+5.0,local,17851,2.0384,0.1046,0.0269,0.568,0.2495,0.1406,0.015,0.9768,none

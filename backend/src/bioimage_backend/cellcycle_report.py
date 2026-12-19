@@ -16,13 +16,19 @@ import pandas as pd
 from bioimage_engine.cellcycle import model_curves, normalise_per_image, stage, usable_mask
 
 ASSUMPTION = (
-    "Phases are inferred from DNA content only: integrated, background-subtracted "
-    "intensity of a DNA stain, assumed proportional to the amount of DNA. Valid for "
+    "Phases are inferred from DNA content only: integrated intensity of a DNA stain minus "
+    "the local background around each nucleus, assumed proportional to the amount of DNA. "
+    "Valid for "
     "stoichiometric stains (e.g. Hoechst, DAPI in fixed cells), even illumination and "
     "unsaturated images. G2 and M cannot be told apart; merged nuclei can look like G2/M. "
     "Research use only; check the histogram before trusting the fractions."
 )
-DNA = "intensity_integrated_bgsub"
+DNA = "intensity_integrated_localbg"  # local ring background (VALIDATION.md, Phase 8)
+DNA_FALLBACK = "intensity_integrated_bgsub"  # analyses saved before local background existed
+
+
+def _dna(df: pd.DataFrame) -> str:
+    return DNA if DNA in df.columns else DNA_FALLBACK
 
 
 def _clean(obj: Any) -> Any:
@@ -42,13 +48,14 @@ def _usable(df: pd.DataFrame) -> np.ndarray:
 
 def single_image(df: pd.DataFrame) -> dict[str, Any]:
     use = _usable(df)
-    result, phases = stage(df[DNA].to_numpy(float), use)
+    col = _dna(df)
+    result, phases = stage(df[col].to_numpy(float), use)
     keep = phases != ""
     return _clean({
-        "unit": "intensity·px²", "relative": False, "assumption": ASSUMPTION,
+        "unit": "intensity·px²", "relative": False, "assumption": ASSUMPTION, "dna_column": col,
         "result": result.to_dict(), "curves": model_curves(result),
         "nuclei": {"label": df["label"].to_numpy()[keep].astype(int).tolist(),
-                   "dna": df[DNA].to_numpy(float)[keep].tolist(),
+                   "dna": df[col].to_numpy(float)[keep].tolist(),
                    "phase": phases[keep].tolist()},
     })
 
@@ -62,7 +69,8 @@ def pooled(frames: list[tuple[str, str, pd.DataFrame]]) -> dict[str, Any]:
     df = pd.concat([f.assign(image=img, analysis_id=aid) for img, aid, f in frames],
                    ignore_index=True)
     use = _usable(df)
-    rel = normalise_per_image(df[DNA].to_numpy(float), df["image"].to_numpy(), use)
+    col = DNA if all(DNA in f.columns for _, _, f in frames) else DNA_FALLBACK
+    rel = normalise_per_image(df[col].to_numpy(float), df["image"].to_numpy(), use)
     ok = use & np.isfinite(rel)
     result, phases = stage(rel, ok)
     df["phase"] = phases
@@ -77,6 +85,7 @@ def pooled(frames: list[tuple[str, str, pd.DataFrame]]) -> dict[str, Any]:
     keep = phases != ""
     return _clean({
         "unit": "relative DNA content (G1 = 1)", "relative": True, "assumption": ASSUMPTION,
+        "dna_column": col,
         "result": result.to_dict(), "curves": model_curves(result),
         "per_image_note": "Per-image fractions count each nucleus's most likely phase "
                           "under the pooled model; they are noisier than the pooled "

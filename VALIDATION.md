@@ -219,6 +219,25 @@ Cellpose-SAM (the default) reproduces the annotation-based fractions most closel
 - Other cell lines, stains (DAPI, propidium iodide), magnifications and uneven illumination.
 - Small samples: a single image here has ~90 usable nuclei, below the 200 at which the app stops warning.
 
+## Local background for intensity (Phase 8, 2026-12-19)
+
+**Change:** each nucleus's background is now the median of a ring 2–8 px outside it (pixels within 2 px of any nucleus excluded; global median if fewer than 20 ring pixels). `intensity_integrated_localbg` replaces `intensity_integrated_bgsub` as the DNA-content measure for cell-cycle staging. Script: `scripts/experiment_local_background.py`; results in `validation/results/cellcycle/local_background_ramp.csv` and `background_unevenness_bbbc039.csv`.
+
+**Test:** BBBC039, all annotated images (197), expert outlines, pooled and per-image normalised as in the cell-cycle section. Conditions: original images, and an additive illumination ramp rising from 0 to 2× or 5× the image median across the width (the Phase 5 stress test).
+
+| Ramp | Background | G2/G1 | G1 CV | G1 | S | G2/M | Same phase call as original | Warnings |
+|---|---|---|---|---|---|---|---|---|
+| none | global | 2.020 | 0.105 | 0.573 | 0.241 | 0.143 | — | none |
+| none | local | 2.038 | 0.101 | 0.565 | 0.253 | 0.139 | — | none |
+| 2× | global | 2.500 | 0.249 | 0.448 | 0.505 | 0.034 | 61 % | no G2 peak, ratio, wide G1 |
+| 2× | local | 2.032 | 0.102 | 0.566 | 0.251 | 0.141 | 99 % | none |
+| 5× | global | 2.456 | 0.400 | 0.540 | 0.000 | 0.453 | 55 % | no G2 peak, ratio, wide G1 |
+| 5× | local | 2.038 | 0.105 | 0.568 | 0.249 | 0.141 | 98 % | none |
+
+On the original images the local background changes little (G1 CV 0.105 → 0.101; 97 % of nuclei get the same phase call either way), because BBBC039's background is nearly flat. Under uneven illumination the global background makes staging fail (and the app's warnings fire); the local background keeps the result essentially unchanged.
+
+**Unevenness score** (`background_unevenness` in the summary): (95th − 5th percentile of the nuclei's local backgrounds) / median nuclear signal above local background. On the 197 original images: median 0.065, 99th percentile 0.146. The app warns above 0.25: 1 of 197 original images, 195 of 197 with the 2× ramp, 197 of 197 with the 5× ramp. The one original image above 0.25 has a flat background (column medians 171–189); its score is raised by bright objects that the annotation does not include and that fall inside some rings. **Limitation:** an unsegmented bright object next to a nucleus inflates that nucleus's local background (and so lowers its DNA content); the median only resists this while the object covers less than half of the ring.
+
 ## Do QC flags point at real errors? (Phase 7)
 Validation split, 41 images not in DSB. A predicted nucleus counts as an error if no annotated nucleus matches it at IoU > 0.5 (`qc_flags_validation_not_in_dsb.json`).
 

@@ -163,3 +163,31 @@ def test_qc_flags_mark_small_large_irregular_and_border():
     assert "small" in f[6] and "large" in f[7]
     assert "irregular" in f[8] and "border" in f[9]
     assert qc_flags(df).equals(df["qc_flags"])
+
+
+def test_local_background_follows_an_additive_ramp():
+    # flat discs of known total signal on a background that rises left to right
+    from skimage.draw import disk
+
+    from bioimage_engine.measure import background_unevenness, local_background
+
+    h, w = 120, 400
+    ramp = np.linspace(100, 500, w)[None, :].repeat(h, 0)
+    labels = np.zeros((h, w), np.int32)
+    for i, cx in enumerate(range(40, 400, 80), start=1):
+        labels[disk((60, cx), 12, shape=(h, w))] = i
+    img = ramp + np.where(labels > 0, 300.0, 0.0)
+    df = measure_nuclei(labels, img.astype(np.float32))
+    true_signal = 300.0 * df["area"]
+    # the global median misses the local offset; the ring recovers it
+    assert (df["intensity_integrated_localbg"] - true_signal).abs().max() < 0.02 * true_signal.max()
+    assert (df["intensity_integrated_bgsub"] - true_signal).abs().max() > 0.3 * true_signal.max()
+    lbg = local_background(img, labels, global_bg=0.0)
+    assert background_unevenness(lbg, 300.0) > 0.5
+
+
+def test_local_background_falls_back_when_crowded():
+    from bioimage_engine.measure import local_background
+
+    labels = np.ones((30, 30), np.int32)  # one nucleus filling the image: no free ring
+    assert local_background(np.zeros((30, 30)), labels, global_bg=7.0) == {1: 7.0}

@@ -91,7 +91,7 @@ Both are used with their published weights and default thresholds; nothing is tr
 
 ## Cell-cycle staging from DNA content (implemented, Phase 8)
 Module `bioimage_engine.cellcycle`; principle as in DNA-content flow cytometry (Krishan 1975; Darzynkiewicz 2010) applied to images (Roukos et al. 2015).
-- **Quantity:** `intensity_integrated_bgsub` = sum over the nucleus of (pixel − global background median). Proportional to DNA content only if the stain is stoichiometric, illumination even and pixels unsaturated.
+- **Quantity:** `intensity_integrated_localbg` = sum over the nucleus of (pixel − local background), where the local background is the median of a ring 2–8 px outside the nucleus, excluding pixels within 2 px of any nucleus (global median if < 20 ring pixels). Before 2026-12-19 the global median (`intensity_integrated_bgsub`) was used; old analyses still fall back to it. Proportional to DNA content only if the stain is stoichiometric, illumination even and pixels unsaturated.
 - **Nuclei used:** interior (not touching the border) and without QC flags. Fewer than 200 → warning.
 - **G1 peak:** maximum of a Gaussian KDE (bandwidth 0.06 × SD). Values are first divided by their median. If another peak at least 25 % as tall as the tallest lies at 0.4–0.6 × its position, that one is G1 (protects against G2-arrested populations). G2/M is searched at 1.6–2.4 × G1. G1 SD is taken from the left half-width at half maximum (S-phase cells do not reach the left flank).
 - **Outliers:** sub-G1 below G1 − 4 SD; > 4N above G2 + 4 SD·ratio. Counted and reported, not fitted.

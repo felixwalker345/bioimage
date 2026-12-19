@@ -73,3 +73,8 @@
 - Backend: `cellcycle_report`; `GET /api/analyses/{id}/cell-cycle`, `GET /api/jobs/{id}/cell-cycle`.
 - Frontend: "Cell cycle" results tab and pooled batch report (stacked DNA histogram with model curves, phase fractions, warnings, per-image table, assumptions).
 - Validation: synthetic gate-vs-model comparison; BBBC039 annotated vs segmented nuclei (`scripts/export_dna_content.py`); notebook 06.
+
+## 2026-12-19 — Phase 8: local background for intensity
+- Engine: `local_background` (ring 2–8 px around each nucleus, other nuclei excluded), new columns `background_local` and `intensity_integrated_localbg`, `background_unevenness` in the summary.
+- Backend: uneven-background warning (score > 0.25); cell-cycle reports use local-background DNA content (older analyses fall back to the global one).
+- Validation: `scripts/experiment_local_background.py` (illumination ramp, VALIDATION.md).

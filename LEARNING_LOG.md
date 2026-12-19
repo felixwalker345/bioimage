@@ -145,3 +145,12 @@
 
 **Try it**
 - Notebook 06: change the CV of the synthetic population and watch the warnings; skip per-image normalisation and look at what happens to the real histogram.
+
+## 2026-12-19 — Local background: measuring against the right zero
+**Concepts introduced**
+- **Additive vs multiplicative errors.** Uneven illumination often adds a smooth offset (haze, stray light). Subtracting one number per image leaves that offset in every nucleus, in proportion to its area, so big nuclei in bright regions look like they have more DNA.
+- **Local estimation.** Measuring background in a ring right around each nucleus follows the offset. Excluding a margin around every nucleus keeps their blurred edges out of the ring; using the median keeps small bright specks from dominating.
+- **Robustness test by perturbation.** Adding a known artificial ramp and checking that the answer does not change is a cheap way to test a method when no ground truth exists for the real images.
+
+**Try it**
+- Run `scripts/experiment_local_background.py`, then change the ring width (inner/outer in `measure.local_background`) and see whether G1 CV moves.

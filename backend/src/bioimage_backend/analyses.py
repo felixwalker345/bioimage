@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 from bioimage_engine.detection import DetectionParams, detect_nuclei
 from bioimage_engine.measure import (
     FEATURES,
+    UNEVEN_BACKGROUND_WARN,
     background_level,
     column_units,
     measure_nuclei,
@@ -187,12 +188,20 @@ class AnalysisStore:
         table = measure_nuclei(result.labels, plane, cal)
         summary = summarise(table, plane.shape, cal,
                             background_level(plane.astype(float), result.labels))
+        warnings = list(result.warnings)
+        unev = summary.get("background_unevenness")
+        if unev is not None and unev > UNEVEN_BACKGROUND_WARN:
+            warnings.append(
+                f"Background is uneven: local background varies by {unev:.0%} of the typical "
+                "nuclear signal across the image. Intensity measurements use the local "
+                "background around each nucleus (intensity_integrated_localbg); check for "
+                "uneven illumination or haze before comparing intensities.")
         results = {
             "n_objects": result.n_objects,
             "n_seeds": len(result.seeds),
             "threshold": result.threshold,
             "border_labels": border.tolist(),
-            "warnings": result.warnings,
+            "warnings": warnings,
             "summary": summary,
             # image layers this method can show (deep-learning methods have no
             # intermediate images; their mask is simply "inside any nucleus")
