@@ -139,3 +139,27 @@ def test_every_segmented_nucleus_has_a_record():
     df = measure_nuclei(r.labels, s.image)
     assert sorted(df["label"]) == list(range(1, r.n_objects + 1))
     assert df[["area", "perimeter", "intensity_mean"]].notna().all().all()
+
+
+def test_qc_flags_mark_small_large_irregular_and_border():
+    from bioimage_engine.measure import qc_flags
+
+    lab = np.zeros((120, 200), np.int32)
+    k = 1
+    for c in range(10, 130, 24):  # five normal 12x12 squares
+        lab[20:32, c:c + 12] = k
+        k += 1
+    lab[60:63, 10:13] = k  # tiny
+    k += 1
+    lab[60:100, 40:80] = k  # huge
+    k += 1
+    lab[60:90, 100:130] = k  # L-shape: irregular
+    lab[60:84, 106:130] = 0
+    k += 1
+    lab[105:120, 180:200] = k  # touches border
+    df = measure_nuclei(lab, np.full(lab.shape, 100, np.uint16), None)
+    f = dict(zip(df["label"], df["qc_flags"], strict=True))
+    assert f[1] == ""
+    assert "small" in f[6] and "large" in f[7]
+    assert "irregular" in f[8] and "border" in f[9]
+    assert qc_flags(df).equals(df["qc_flags"])

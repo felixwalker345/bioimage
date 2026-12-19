@@ -1,6 +1,6 @@
 # Architecture
 
-_Status: Phases 1–6 implemented (Phase 6 adds `dl_methods`: StarDist and Cellpose-SAM behind the same method interface, optional `ml` extra; Phase 5 adds `datasets`, `benchmark`, `scripts/run_benchmark.py`, `validation/results/`); Phases 1–4: (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
+_Status: Phases 1–7 implemented (Phase 7 adds background jobs and batch processing (`backend/jobs.py`), QC flags, manual calibration, analysis history; Phase 6 adds `dl_methods`: StarDist and Cellpose-SAM behind the same method interface, optional `ml` extra; Phase 5 adds `datasets`, `benchmark`, `scripts/run_benchmark.py`, `validation/results/`); Phases 1–4: (io, display, synthetic, preprocess, detection, segmentation, methods registry, evaluate, provenance, overlay; upload/display/detection/segmentation API; viewer with overlays and click-to-inspect). Full reasoning in `docs/PHASE0_SPECIFICATION.md` §4._
 
 ## Components
 1. **`bioimage_engine`** (Python package, `engine/`): the scientific core. No web code. Modules: `io`, `preprocess`, `methods` (registry: `classical-watershed`, and `stardist`, `cellpose` from `dl_methods`, which need the optional `ml` extra and report `available`), `measure`, `qc`, `evaluate`, `datasets` (annotated benchmark loaders), `benchmark` (runs a method over a dataset and scores it), `synthetic`, `provenance`.
@@ -51,5 +51,14 @@ See spec §6. Core: numpy, scipy, scikit-image, tifffile, imageio, pydantic, pan
 | GET | `/api/analyses/{id}/measurements` | `{columns: [{name, unit, description}], rows: [...]}` |
 | GET | `/api/analyses/{id}/export.csv` | Measurements CSV, units in headers (UTF-8 with BOM for Excel) |
 | GET | `/api/analyses/{id}/export.zip` | CSV, summary.json, manifest.json, labels.tif, annotated.png, README |
+| GET | `/api/analyses/{id}` | Stored segmentation manifest + seeds (reopen a past run) |
+| GET | `/api/images/{id}/analyses` | Past segmentations of an image, newest first |
+| PUT | `/api/images/{id}/calibration` | Body `{pixel_size_um}` (null removes); user calibration, file value kept as `calibration_from_file` |
+| POST | `/api/jobs` | Body `{image_ids, plane, method, params}`; 202 at once; runs in one background worker thread |
+| GET | `/api/jobs`, `/api/jobs/{id}` | Job status: queued/running/done/failed/interrupted, progress, per-image items (analysis id, count, error) |
+| GET | `/api/jobs/{id}/summary` | One row per image: count, medians of key features, flagged nuclei, error |
+| GET | `/api/jobs/{id}/export.csv`, `.zip` | All nuclei of all images with an `image` column; ZIP adds per-image summary, job.json, manifests |
+
+The UI runs every analysis (single image or batch) as a job and polls for progress, so slow models never block the server's request handling. Job state is mirrored to `workspace/jobs/<id>.json`; jobs cut off by a restart are reported as `interrupted`.
 
 Segmentation runs also write `measurements.csv` to `workspace/analyses/<id>/`, store the raw plane in `arrays.npz`, and put the population summary in `manifest.results.summary`.

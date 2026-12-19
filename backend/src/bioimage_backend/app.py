@@ -5,6 +5,7 @@ Run with:  uv run uvicorn bioimage_backend.app:app --reload
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Literal
@@ -13,7 +14,7 @@ import numpy as np
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from skimage import measure
 
 import bioimage_engine
@@ -28,9 +29,16 @@ from .analyses import (
     DetectionRequest,
     SegmentationRequest,
 )
+from .jobs import JobNotFound, JobRequest, JobStore
 from .storage import ImageNotFound, ImageStore
 
 LAYERS = ("processed", "seed_map", "background", "landscape", "mask", "labels", "outlines")
+
+
+class CalibrationRequest(BaseModel):
+    """Isotropic pixel size in µm entered by the user; null removes the override."""
+
+    pixel_size_um: float | None = None
 
 
 def png_response(png: bytes, headers: dict[str, str] | None = None) -> Response:
@@ -47,6 +55,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
     app = FastAPI(title="BioImage API", version=bioimage_engine.__version__)
     store = ImageStore(workspace)
     analyses = AnalysisStore(workspace, store)
+    jobs = JobStore(workspace, analyses)
     max_bytes = max_upload_mb * 1024 * 1024
 
     # The Vite dev server proxies /api, but allow direct access from it too.
@@ -142,6 +151,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
         except (IndexError, ValueError) as exc:
             raise HTTPException(422, str(exc)) from None
 
+    @app.get("/api/analyses/{analysis_id}")
     @app.get("/api/detections/{analysis_id}")
     def get_detection(analysis_id: str):
         try:
@@ -204,6 +214,67 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             return analyses.measurements_json(analysis_id)
         except AnalysisNotFound:
             raise HTTPException(404, "No measurements for this analysis.") from None
+
+    @app.put("/api/images/{image_id}/calibration")
+    def set_calibration(image_id: str, body: CalibrationRequest):
+        get_or_404(image_id)
+        try:
+            return store.set_calibration(image_id, body.pixel_size_um)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get("/api/images/{image_id}/analyses")
+    def image_analyses(image_id: str):
+        get_or_404(image_id)
+        return analyses.list_for_image(image_id)
+
+    # ------------------------------------------------------------------ jobs (Phase 7)
+    @app.post("/api/jobs", status_code=202)
+    def create_job(req: JobRequest):
+        try:
+            return jobs.submit(req)
+        except ImageNotFound as exc:
+            raise HTTPException(404, f"Image not found: {exc}") from None
+        except ValidationError as exc:
+            msg = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+            raise HTTPException(422, msg) from None
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from None
+
+    def job_or_404(job_id: str):
+        try:
+            return jobs.get(job_id)
+        except JobNotFound:
+            raise HTTPException(404, "Job not found") from None
+
+    @app.get("/api/jobs")
+    def list_jobs():
+        return [{k: j[k] for k in ("id", "created_at", "status", "method", "total", "done")}
+                for j in jobs.list()]
+
+    @app.get("/api/jobs/{job_id}")
+    def get_job(job_id: str):
+        return job_or_404(job_id)
+
+    @app.get("/api/jobs/{job_id}/summary")
+    def job_summary(job_id: str):
+        job_or_404(job_id)
+        df = jobs.per_image_summary(job_id)
+        return {"rows": json.loads(df.to_json(orient="records"))}
+
+    @app.get("/api/jobs/{job_id}/export.csv")
+    def job_csv(job_id: str):
+        job_or_404(job_id)
+        return Response(jobs.export_csv(job_id), media_type="text/csv", headers={
+            "Content-Disposition": f'attachment; filename="bioimage_batch_{job_id[:8]}.csv"'})
+
+    @app.get("/api/jobs/{job_id}/export.zip")
+    def job_zip(job_id: str):
+        job_or_404(job_id)
+        return Response(jobs.export_zip(job_id), media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="bioimage_batch_{job_id[:8]}.zip"'})
 
     @app.get("/api/analyses/{analysis_id}/measurements")
     def measurements(analysis_id: str):

@@ -1,0 +1,46 @@
+{
+ "classical-watershed": {
+  "n": 4242,
+  "flagged_share": 0.1848184818481848,
+  "error_rate_flagged": 0.16326530612244894,
+  "error_rate_unflagged": 0.04019664545980339,
+  "small": {
+   "n": 175,
+   "error_rate": 0.2914285714285715
+  },
+  "large": {
+   "n": 40,
+   "error_rate": 0.375
+  },
+  "irregular": {
+   "n": 100,
+   "error_rate": 0.64
+  },
+  "border": {
+   "n": 633,
+   "error_rate": 0.06319115323854663
+  }
+ },
+ "stardist": {
+  "n": 4446,
+  "flagged_share": 0.17971210076473235,
+  "error_rate_flagged": 0.025031289111389188,
+  "error_rate_unflagged": 0.007951741157115388,
+  "small": {
+   "n": 161,
+   "error_rate": 0.0993788819875776
+  },
+  "large": {
+   "n": 12,
+   "error_rate": 0.08333333333333337
+  },
+  "irregular": {
+   "n": 18,
+   "error_rate": 0.16666666666666663
+  },
+  "border": {
+   "n": 732,
+   "error_rate": 0.015027322404371546
+  }
+ }
+}

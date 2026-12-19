@@ -77,6 +77,12 @@ Shape: area, perimeter, centroid, bounding box, major/minor axis length, eccentr
 Intensity (raw image): mean, integrated, standard deviation. Integrated DNA-stain intensity is proportional to DNA content only under linear, unsaturated acquisition.
 Population: count, mean/median/SD of each feature, distributions, nearest-neighbour distances; density only with calibration.
 
+## Quality-control flags (implemented, Phase 7)
+Every nucleus gets a `qc_flags` value (empty, or several of): `small` (area < ¼ of the image's median nucleus area), `large` (> 2.5 × median), `irregular` (solidity < 0.85), `border` (touches the image edge), `saturated` (any pixel at the data type's maximum). Size flags need ≥ 5 nuclei in the image. Thresholds are relative to the image's own median so they adapt to magnification; they were chosen from the BBBC039 error analysis. Flags are prompts for human review, not errors: on BBBC039 validation images, flagged nuclei were wrong (no annotated match at IoU > 0.5) 4× more often than unflagged ones (VALIDATION.md).
+
+## Calibration entered by the user (Phase 7)
+An isotropic pixel size can be entered when the file has none. It is labelled "entered by user"; the file's own value is kept; each analysis records the calibration it used.
+
 ## Deep-learning methods (implemented, Phase 6; optional)
 Both are used with their published weights and default thresholds; nothing is trained or tuned here.
 - **StarDist** `2D_versatile_fluo` (Schmidt et al. 2018). Input normalised to the 1st–99.8th percentiles. A U-Net predicts, per pixel, object probability and distances to the boundary along 32 rays; the polygons are pruned by non-maximum suppression (probability threshold 0.479, NMS 0.3, as shipped). Assumes star-convex objects. Trained on a subset of DSB 2018 (which contains 43 of the 200 BBBC039 images).

@@ -101,3 +101,13 @@
 - **Training/test contamination.** 43 of the 200 BBBC039 images are also in the DSB 2018 data used to train StarDist. Scores must exclude them; checking this needed only image correlation.
 - **Paired comparison.** Comparing methods image by image (and bootstrapping over images) shows whether a difference is consistent, not just whether the averages differ.
 - **The full cost of a method:** install size, CPU time, licence of the weights, and explainability, alongside accuracy.
+
+## 2026-12-19 — Phase 7: from a tool to a workflow
+**Concepts introduced**
+- **Batch analysis and comparability.** The same method and parameters must be applied to every image you compare; the batch records them once in `job.json`.
+- **Asynchronous jobs.** A slow computation runs in the background; the browser polls for progress instead of waiting on one long request.
+- **Quality control as triage.** Simple rules (size relative to the image median, solidity) cannot say a nucleus is wrong, but they concentrate errors 3–4×, so a human can review a few percent of nuclei instead of all.
+- **Calibration provenance.** A user-entered pixel size is labelled as such and recorded with each analysis; physical units are only as good as the calibration behind them.
+
+**Try it**
+- Load several images, run a batch with the classical method, then again with StarDist, and compare the per-image counts. Open the image where they differ most.

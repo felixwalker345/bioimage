@@ -43,3 +43,10 @@
 - Benchmark: per-image timing, subset scoring, `--method`; stress tests per method; scores on the 41 BBBC039 test images that are not in DSB 2018 (training-data contamination check, `validation/results/bbbc039_in_dsb2018.json`).
 - Results and recommendation in VALIDATION.md; notebook 05.
 - UI: method picker in the Analysis tab; StarDist is the default (D6); deep-learning methods show their model settings; only layers a method produces are offered. Backend reports `results.layers`, always stores a mask, and returns 503 when an optional method is not installed.
+
+## 2026-12-19 — Phase 7: refinement
+- Background jobs (`backend/jobs.py`, `/api/jobs`): every analysis runs in one worker thread; the UI polls with an elapsed-time indicator.
+- Batch processing: analyse all loaded images with one method and parameter set; per-image summary table, combined CSV (with `image` column), ZIP with manifests. One failing image does not stop the batch.
+- Per-nucleus QC flags (`qc_flags`: small, large, irregular, border, saturated), counts in the summary, checked against BBBC039.
+- Manual calibration entry (file value preserved); list and reopen past analyses of an image.
+- Tests: jobs, batch export, failure isolation, history, calibration, QC flags; smoke test covers batch and calibration.

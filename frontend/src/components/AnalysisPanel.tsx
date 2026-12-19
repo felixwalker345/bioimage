@@ -12,14 +12,17 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { useEffect, useState } from 'react'
 import type {
   Calibration,
   ClassicalParams,
   DetectionParams,
   GenericParams,
+  Job,
   MethodInfo,
   MethodParams,
   NucleusInfo,
+  PastAnalysis,
   PreprocessParams,
   SegmentationParams,
   SegmentationResult,
@@ -39,6 +42,23 @@ interface Props {
   error: string | null
   calibration: Calibration
   nucleus: NucleusInfo | null
+  job: Job | null
+  history: PastAnalysis[]
+  onOpenAnalysis: (id: string) => void
+}
+
+function RunStatus({ job, method }: { job: Job | null; method: MethodInfo }) {
+  const [secs, setSecs] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setSecs((x) => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <Text size="xs" c="dimmed" data-testid="run-status">
+      {job?.status === 'queued' ? 'Waiting for the previous job…' : `Running ${method.title}…`} {secs} s
+      {!isClassical(method.name) && secs > 5 && ' (the first run loads the model; Cellpose-SAM takes ~15 s per image on a CPU)'}
+    </Text>
+  )
 }
 
 function Section({ n, title }: { n: number; title: string }) {
@@ -366,6 +386,8 @@ export function AnalysisPanel(props: Props) {
         </Button>
       </Group>
 
+      {props.running && <RunStatus job={props.job} method={method} />}
+
       {props.error && (
         <Alert color="red" p="xs" data-testid="analysis-error">
           <Text size="xs">{props.error}</Text>
@@ -391,6 +413,12 @@ export function AnalysisPanel(props: Props) {
               <Table.Tr>
                 <Table.Td c="dimmed">Method</Table.Td>
                 <Table.Td data-testid="result-method">{result.params.method}</Table.Td>
+              </Table.Tr>
+              <Table.Tr>
+                <Table.Td c="dimmed" title="Nuclei with a QC flag: small, large, irregular, border or saturated. See the qc_flags column.">
+                  Flagged for review
+                </Table.Td>
+                <Table.Td data-testid="n-flagged">{result.results.summary.count_flagged ?? '–'}</Table.Td>
               </Table.Tr>
               {isClassical(result.params.method) && (
                 <Table.Tr>
@@ -431,6 +459,27 @@ export function AnalysisPanel(props: Props) {
               )}
             </Alert>
           )}
+        </Stack>
+      )}
+      {props.history.length > 0 && (
+        <Stack gap={4} data-testid="history">
+          <Divider />
+          <Title order={6}>Previous runs on this image</Title>
+          {props.history.slice(0, 8).map((h) => (
+            <Group key={h.id} gap="xs" justify="space-between" wrap="nowrap">
+              <Text size="xs" c={result?.id === h.id ? 'cyan' : undefined}>
+                {new Date(h.created_at).toLocaleString()} · {h.method} · ch {h.plane.channel + 1} · {h.n_objects} nuclei
+              </Text>
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                disabled={result?.id === h.id}
+                onClick={() => props.onOpenAnalysis(h.id)}
+              >
+                Open
+              </Button>
+            </Group>
+          ))}
         </Stack>
       )}
     </Stack>

@@ -30,18 +30,25 @@ import {
   type NucleusInfo,
   type PlaneSelection,
   type SegmentationResult,
+  type Job,
+  type PastAnalysis,
+  createJob,
   deleteImage,
   displayUrl,
+  getAnalysis,
+  listAnalyses,
+  setCalibration,
+  waitForJob,
   getMeasurements,
   getMethods,
   layerUrl,
   listImages,
   nucleusAt,
   nucleusByLabel,
-  runSegmentation,
   uploadImage,
 } from './api'
 import { AnalysisPanel } from './components/AnalysisPanel'
+import { BatchPanel } from './components/BatchPanel'
 import { ImageViewer } from './components/ImageViewer'
 import { MetadataPanel } from './components/MetadataPanel'
 import { ResultsPanel } from './components/ResultsPanel'
@@ -115,24 +122,74 @@ export default function App() {
     setPlane((p) => ({ ...p, ...patch }))
   }
 
+  const [job, setJob] = useState<Job | null>(null)
+  const [history, setHistory] = useState<PastAnalysis[]>([])
+  const refreshHistory = useCallback(async (imageId: string) => {
+    try {
+      setHistory(await listAnalyses(imageId))
+    } catch {
+      setHistory([])
+    }
+  }, [])
+  useEffect(() => {
+    if (selectedId) void refreshHistory(selectedId)
+  }, [selectedId, refreshHistory])
+
+  const openAnalysis = async (analysisId: string) => {
+    setAnalysisError(null)
+    setNucleus(null)
+    try {
+      const result = await getAnalysis(analysisId)
+      setPlane((p) => ({ ...p, ...result.inputs.plane as { channel: number; z: number; t: number } }))
+      setAnalysis(result)
+      setMeasurements(await getMeasurements(result.id))
+      setBaseLayer('original')
+    } catch (e) {
+      setAnalysisError((e as Error).message)
+    }
+  }
+
+  // Analyses run as background jobs (Phase 7): the request returns at once and the
+  // browser polls for progress, so slow models never block the app.
   const analyse = async () => {
     if (!selected || !method || !params) return
     setRunning(true)
     setAnalysisError(null)
     setNucleus(null)
     try {
-      const result = await runSegmentation(
-        selected.id,
+      const created = await createJob(
+        [selected.id],
         { channel: plane.channel, z: plane.z, t: plane.t },
         method.name,
         params,
       )
+      const done = await waitForJob(created.id, setJob)
+      const item = done.items[0]
+      if (item.status !== 'done' || !item.analysis_id) throw new Error(item.error ?? 'Analysis failed')
+      const result = await getAnalysis(item.analysis_id)
       setAnalysis(result)
       setMeasurements(await getMeasurements(result.id))
+      void refreshHistory(selected.id)
     } catch (e) {
       setAnalysisError((e as Error).message)
     } finally {
       setRunning(false)
+      setJob(null)
+    }
+  }
+
+  const openFromBatch = async (imageId: string, analysisId: string) => {
+    if (imageId !== selectedId) select(imageId)
+    await openAnalysis(analysisId)
+  }
+
+  const changeCalibration = async (pixelSizeUm: number | null) => {
+    if (!selected) return
+    try {
+      await setCalibration(selected.id, pixelSizeUm)
+      await refresh()
+    } catch (e) {
+      setError((e as Error).message)
     }
   }
 
@@ -204,7 +261,7 @@ export default function App() {
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
-            Phase 6 · deep-learning methods
+            Phase 7 · batch and refinement
           </Text>
         </Group>
       </AppShell.Header>
@@ -249,6 +306,13 @@ export default function App() {
               />
             ))}
           </ScrollArea>
+          <BatchPanel
+            images={images}
+            method={method}
+            params={params}
+            channel={plane.channel}
+            onOpen={(imageId, analysisId) => void openFromBatch(imageId, analysisId)}
+          />
         </Stack>
       </AppShell.Navbar>
 
@@ -467,6 +531,9 @@ export default function App() {
                     error={analysisError}
                     calibration={selected.metadata.calibration}
                     nucleus={nucleus}
+                    job={job}
+                    history={history}
+                    onOpenAnalysis={(id) => void openAnalysis(id)}
                   />
                 ) : (
                   <Text size="sm" c="dimmed">
@@ -475,7 +542,7 @@ export default function App() {
                 )}
               </Tabs.Panel>
               <Tabs.Panel value="metadata" pb="lg">
-                <MetadataPanel record={selected} />
+                <MetadataPanel record={selected} onSetCalibration={(v) => void changeCalibration(v)} />
               </Tabs.Panel>
             </ScrollArea>
           </Tabs>

@@ -20,7 +20,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from bioimage_engine.io import MicroscopyImage, load_image_bytes, safe_filename
+from bioimage_engine.io import (
+    MicroscopyImage,
+    load_image_bytes,
+    safe_filename,
+    with_calibration,
+)
 
 _ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
@@ -77,11 +82,33 @@ class ImageStore:
     def image(self, image_id: str) -> MicroscopyImage:
         if image_id not in self._cache:
             d = self._dir(image_id)
-            name = self.record(image_id)["metadata"]["filename"]
-            self._cache[image_id] = load_image_bytes((d / "original").read_bytes(), name)
+            record = self.record(image_id)
+            image = load_image_bytes((d / "original").read_bytes(),
+                                     record["metadata"]["filename"])
+            if record.get("calibration_override_um"):
+                image = with_calibration(image, record["calibration_override_um"])
+            self._cache[image_id] = image
             if len(self._cache) > 8:  # keep memory bounded
                 self._cache.pop(next(iter(self._cache)))
         return self._cache[image_id]
+
+    def set_calibration(self, image_id: str, pixel_size_um: float | None) -> dict[str, Any]:
+        """Set (or, with None, remove) a user-supplied isotropic pixel size in µm.
+
+        The file's own calibration is never overwritten; it stays available under
+        ``metadata.calibration_from_file``. Analyses record the calibration they used.
+        """
+        d = self._dir(image_id)
+        record = self.record(image_id)
+        self._cache.pop(image_id, None)
+        record["calibration_override_um"] = pixel_size_um
+        image = load_image_bytes((d / "original").read_bytes(), record["metadata"]["filename"])
+        file_cal = image.metadata.to_dict()["calibration"]
+        if pixel_size_um is not None:
+            image = with_calibration(image, pixel_size_um)  # ValueError if implausible
+        record["metadata"] = {**image.metadata.to_dict(), "calibration_from_file": file_cal}
+        (d / "metadata.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
+        return record
 
     def delete(self, image_id: str) -> None:
         d = self._dir(image_id)

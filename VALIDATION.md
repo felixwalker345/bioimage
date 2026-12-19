@@ -136,6 +136,16 @@ Cellpose-SAM was run on five conditions only (~10 min each on this CPU); "not ru
 
 **Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image.
 
+## Do QC flags point at real errors? (Phase 7)
+Validation split, 41 images not in DSB. A predicted nucleus counts as an error if no annotated nucleus matches it at IoU > 0.5 (`qc_flags_validation_not_in_dsb.json`).
+
+| Method | Nuclei | Flagged | Error rate, flagged | Error rate, not flagged | Error rate by flag |
+|---|---|---|---|---|---|
+| Classical (tuned) | 4,242 | 18 % | 16.3 % | 4.0 % | irregular 64 % (n=100), large 38 % (n=40), small 29 % (n=175), border 6 % (n=633) |
+| StarDist | 4,446 | 18 % | 2.5 % | 0.8 % | irregular 17 % (n=18), small 10 % (n=161), large 8 % (n=12), border 1.5 % (n=732) |
+
+Flags enrich for errors about 3–4×, and `irregular` most strongly. Most flags are `border`, which marks incomplete shapes rather than wrong segmentations; it is informative for shape statistics, not for finding errors. Reviewing the ~2–4 % of nuclei flagged small, large or irregular is a cheap way to catch many of the classical method's mistakes.
+
 ### Not yet established
 - Performance on other cell types, magnifications, stains or microscopes (BBBC039 is one cell line, one setup). BBBC038/DSB generalisation is planned for Phase 6.
 - Performance on histology (H&E), brightfield, or 3D data: out of scope for v1.

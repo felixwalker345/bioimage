@@ -3,14 +3,14 @@
 _Last updated: 2026-12-19_
 
 ## Current phase
-**Phase 6 — deep-learning comparison: complete.** StarDist is now the app's default method (D6). Next: Phase 7 (refinement).
+**Phase 7 — refinement: core items complete** (background jobs, batch processing, QC flags, manual calibration, analysis history). StarDist is the default method (D6). Next: remaining Phase 7 polish or Phase 8 extensions, Felix's choice.
 
 ## Application status
-A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG.
+A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG. Analyses run as background jobs with a progress indicator; a Batch section analyses all loaded images with the same settings (per-image table, combined CSV/ZIP); each nucleus carries QC flags; the pixel size can be entered by hand; past runs of an image can be reopened.
 
 The Analysis tab has a method picker: StarDist (default when the `ml` extra is installed), classical watershed, Cellpose-SAM; deep-learning methods show their model settings, and only layers the method produces are offered.
 
-Verified 2026-12-19: 110 Python tests pass (+2 slow model tests run with BIOIMAGE_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including a StarDist run. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
+Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with BIOIMAGE_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including StarDist, manual calibration and a 2-image batch. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
 
 ## Completed
 - Phase 0: research, critical review, architecture (`docs/PHASE0_SPECIFICATION.md`).
@@ -32,6 +32,7 @@ Verified 2026-12-19: 110 Python tests pass (+2 slow model tests run with BIOIMAG
 - Learning notebook `notebooks/03_measuring_nuclei.ipynb`.
 - Phase 5: `datasets` (BBBC039 loader, map-coloured mask decoder, official split), `benchmark` (per-image and pooled F1, AP 0.5:0.95, IoU, Dice, splits, merges, counting error), `scripts/download_bbbc039.py` (checksums), `scripts/run_benchmark.py` (eval / tune / stress). Results in `validation/results/` and VALIDATION.md. Headline (test split, tuned, frozen before test): F1 0.898, AP 0.637, mean IoU 0.895; area under-estimated ~4 %. Notebook `04_validation`.
 - Phase 6: `dl_methods` (StarDist `2D_versatile_fluo`, Cellpose-SAM `cpsam_v2`, optional `ml` extra), contamination check (43/200 BBBC039 images are in DSB 2018; scores reported on the 41 clean test images), benchmark timing and subsets, stress tests per method, measurement agreement, paired bootstrap comparison. Clean test F1: classical 0.896, StarDist 0.950, Cellpose-SAM 0.956. UI method picker, StarDist default. Notebook `05_deep_learning_comparison`.
+- Phase 7: background jobs (`backend/jobs.py`), batch panel (all images, per-image table, combined CSV/ZIP), per-nucleus `qc_flags` (validated: flagged nuclei are wrong 3–4× more often), manual calibration (PUT `/calibration`), past analyses list/reopen.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
 ## Decisions
@@ -69,12 +70,13 @@ Verified 2026-12-19: 110 Python tests pass (+2 slow model tests run with BIOIMAG
 - Split/merge counts now use a containment rule (changed in Phase 5; the IoU ≥ 0.1 rule missed clumps).
 - Uneven illumination badly hurts the default (no background correction) setting; background subtraction fixes it (VALIDATION.md stress tests).
 - Generalisation beyond one cell line / microscope is not established.
-- Deep-learning methods run synchronously in the request: Cellpose-SAM blocks the API for ~15 s per image (+ ~60 s model load the first time) on CPU.
+- Jobs run one at a time in one worker thread; a long Cellpose-SAM batch delays later single-image runs. No cancel button yet.
+- Batch uses the current channel for every image and z = t = 0.
 - The `ml` extra is large (~8 GB in this sandbox, CUDA PyTorch wheels); `uv run` without `--extra ml` silently uninstalls it.
 - StarDist outlines are ~4 % larger than annotations, classical ~4 % smaller; Cellpose-SAM ~1 %.
 - Whole image is held in memory; very large images (> few GB) are not supported.
 
 ## Immediate next actions
-1. Phase 7 refinement: batch processing (folder of images → one table), run DL methods in a background job with progress, per-nucleus QC flags (tiny objects, border), manual calibration entry, list of past analyses.
+1. Ask Felix: finish Phase 7 polish (job cancel, flagged-nuclei overlay, per-image comparison charts, performance on large images) or start Phase 8 extensions.
 2. Generalisation check on another dataset (e.g. BBBC038 fluorescence subset, excluding images in StarDist's training set).
-3. Optional quick wins from Phase 5: warn when the background varies strongly across the image.
+3. Warn when the background varies strongly across the image.

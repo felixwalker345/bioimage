@@ -206,7 +206,11 @@ class AnalysisStore:
         path = self._path(analysis_id) / "measurements.csv"
         if not path.exists():
             raise AnalysisNotFound(analysis_id)
-        return pd.read_csv(path)
+        df = pd.read_csv(path)
+        if "qc_flags" in df:
+            qc = df["qc_flags"].astype(object)  # empty string is read back as NaN
+            df["qc_flags"] = qc.where(qc.notna(), "")
+        return df
 
     def measurements_json(self, analysis_id: str) -> dict[str, Any]:
         df = self.measurements(analysis_id)
@@ -220,7 +224,11 @@ class AnalysisStore:
 
     def export_csv(self, analysis_id: str) -> str:
         """CSV with units in the header, e.g. 'area [px²]'."""
-        df = self.measurements(analysis_id)
+        return self.csv_with_units(self.measurements(analysis_id))
+
+    @staticmethod
+    def csv_with_units(df: pd.DataFrame) -> str:
+        df = df.copy()
         units = column_units(df)
         df.columns = [f"{c} [{units[c]}]" if units[c] not in ("", "1") else c for c in df.columns]
         return df.to_csv(index=False, float_format="%.6g")
@@ -251,6 +259,18 @@ class AnalysisStore:
         self._arrays[analysis_id] = arrays
         while len(self._arrays) > 6:
             self._arrays.pop(next(iter(self._arrays)))
+
+    def list_for_image(self, image_id: str) -> list[dict[str, Any]]:
+        """Past segmentations of one image, newest first (small summaries only)."""
+        out = []
+        for f in self.dir.glob("*/manifest.json"):
+            m = json.loads(f.read_text())
+            if m.get("kind") != "segmentation" or m["inputs"].get("image_id") != image_id:
+                continue
+            out.append({"id": m["id"], "created_at": m["created_at"],
+                        "method": m["params"].get("method"), "plane": m["inputs"]["plane"],
+                        "n_objects": m["results"]["n_objects"]})
+        return sorted(out, key=lambda x: x["created_at"], reverse=True)
 
     def manifest(self, analysis_id: str) -> dict[str, Any]:
         return json.loads((self._path(analysis_id) / "manifest.json").read_text())

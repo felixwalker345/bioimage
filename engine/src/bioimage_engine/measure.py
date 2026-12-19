@@ -79,7 +79,37 @@ FEATURES: dict[str, Feature] = {
         "px", "Distance from this centroid to the nearest other nucleus centroid.", False),
     "touches_border": Feature(
         "1", "True if the nucleus touches the image edge; its shape is cut off.", False),
+    "qc_flags": Feature(
+        "", "Reasons to review this nucleus, ';'-separated (empty = none): small (< 1/4 of "
+        "the image's median area: debris, fragment or micronucleus?), large (> 2.5 × median: "
+        "two merged nuclei?), irregular (solidity < 0.85: merge or poor outline?), border, "
+        "saturated. Flags are prompts for review, not errors.", False),
 }
+
+# Quality-control thresholds (relative to the image's own median nucleus area, so they
+# adapt to magnification and cell type). Chosen from the BBBC039 error analysis: missed
+# and merged objects were typically < 1/4 or > 2.5 x the median area.
+QC_SMALL_FRACTION = 0.25
+QC_LARGE_FACTOR = 2.5
+QC_MIN_SOLIDITY = 0.85
+
+
+def qc_flags(df: pd.DataFrame) -> pd.Series:
+    """Per-nucleus review flags (see FEATURES['qc_flags'])."""
+    if df.empty:
+        return pd.Series([], dtype=object)
+    med = float(df["area"].median())
+    flags = {
+        "small": df["area"] < QC_SMALL_FRACTION * med if len(df) >= 5 else df["area"] < 0,
+        "large": df["area"] > QC_LARGE_FACTOR * med if len(df) >= 5 else df["area"] < 0,
+        "irregular": df["solidity"] < QC_MIN_SOLIDITY,
+        "border": df["touches_border"].astype(bool),
+        "saturated": df["saturated_fraction"] > 0,
+    }
+    out = []
+    for i in range(len(df)):
+        out.append(";".join(k for k, v in flags.items() if bool(v.iloc[i])))
+    return pd.Series(out, index=df.index, dtype=object)
 
 # Features converted to micrometres when calibrated: name -> power of the pixel size.
 _LENGTH = ["centroid_x", "centroid_y", "perimeter", "equivalent_diameter", "major_axis_length",
@@ -159,6 +189,7 @@ def measure_nuclei(labels: np.ndarray, intensity: np.ndarray,
         pts = df[["centroid_y", "centroid_x"]].to_numpy()
         dist, _ = cKDTree(pts).query(pts, k=2)
         df["nearest_neighbour_distance"] = dist[:, 1]
+    df["qc_flags"] = qc_flags(df)
 
     um = _isotropic_um(calibration)
     if um is not None:
@@ -213,6 +244,10 @@ def summarise(df: pd.DataFrame, image_shape: tuple[int, int],
         "count_interior": int(len(interior)),
         "count_touching_border": int(n - len(interior)),
         "count_saturated": int((df["saturated_fraction"] > 0).sum()) if n else 0,
+        "count_flagged": int((df["qc_flags"].fillna("") != "").sum()) if n else 0,
+        "flag_counts": {f: int(df["qc_flags"].fillna("").str.split(";")
+                               .apply(lambda xs, f=f: f in xs).sum()) if n else 0
+                        for f in ("small", "large", "irregular", "border", "saturated")},
         "image_area_px": area_px,
         "intensity_background": intensity_background,
         "features": stats,

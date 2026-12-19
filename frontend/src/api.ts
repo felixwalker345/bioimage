@@ -27,6 +27,7 @@ export interface ImageMetadata {
   size_z: number
   height: number
   width: number
+  calibration_from_file?: Calibration
 }
 
 export interface ImageRecord {
@@ -310,6 +311,8 @@ export interface PopulationSummary {
   count_interior: number
   count_touching_border: number
   count_saturated: number
+  count_flagged?: number
+  flag_counts?: Record<string, number>
   image_area_px: number
   intensity_background: number | null
   features: Record<string, FeatureSummary | null>
@@ -329,4 +332,92 @@ export async function nucleusByLabel(analysisId: string, label: number): Promise
 
 export function exportUrl(analysisId: string, kind: 'csv' | 'zip'): string {
   return `/api/analyses/${analysisId}/export.${kind}`
+}
+
+// ---------------------------------------------------------------- jobs, history, calibration (Phase 7)
+
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'interrupted'
+
+export interface JobItem {
+  image_id: string
+  filename: string
+  status: JobStatus
+  analysis_id: string | null
+  n_objects: number | null
+  seconds: number | null
+  error: string | null
+}
+
+export interface Job {
+  id: string
+  created_at: string
+  status: JobStatus
+  method: string
+  params: MethodParams
+  plane: { channel: number; z: number; t: number }
+  total: number
+  done: number
+  current: string | null
+  items: JobItem[]
+}
+
+export async function createJob(
+  imageIds: string[],
+  plane: { channel: number; z: number; t: number },
+  method: string,
+  params: MethodParams,
+): Promise<Job> {
+  const res = await fetch('/api/jobs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_ids: imageIds, plane, method, params }),
+  })
+  return (await check(res)).json()
+}
+
+export async function getJob(id: string): Promise<Job> {
+  return (await check(await fetch(`/api/jobs/${id}`))).json()
+}
+
+/** Poll a job until it finishes; onProgress is called after every poll. */
+export async function waitForJob(id: string, onProgress: (job: Job) => void, intervalMs = 400): Promise<Job> {
+  for (;;) {
+    const job = await getJob(id)
+    onProgress(job)
+    if (job.status !== 'queued' && job.status !== 'running') return job
+    await new Promise((r) => setTimeout(r, intervalMs))
+  }
+}
+
+export type JobSummaryRow = Record<string, string | number | null>
+
+export async function getJobSummary(id: string): Promise<JobSummaryRow[]> {
+  return (await (await check(await fetch(`/api/jobs/${id}/summary`))).json()).rows
+}
+
+export const jobExportUrl = (id: string, kind: 'csv' | 'zip') => `/api/jobs/${id}/export.${kind}`
+
+export async function getAnalysis(id: string): Promise<SegmentationResult> {
+  return (await check(await fetch(`/api/analyses/${id}`))).json()
+}
+
+export interface PastAnalysis {
+  id: string
+  created_at: string
+  method: string
+  plane: { channel: number; z: number; t: number }
+  n_objects: number
+}
+
+export async function listAnalyses(imageId: string): Promise<PastAnalysis[]> {
+  return (await check(await fetch(`/api/images/${imageId}/analyses`))).json()
+}
+
+export async function setCalibration(imageId: string, pixelSizeUm: number | null): Promise<ImageRecord> {
+  const res = await fetch(`/api/images/${imageId}/calibration`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pixel_size_um: pixelSizeUm }),
+  })
+  return (await check(res)).json()
 }
