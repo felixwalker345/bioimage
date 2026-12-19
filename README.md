@@ -2,7 +2,7 @@
 
 A browser-based tool for detecting, segmenting and measuring cell nuclei in 2D fluorescence microscopy images, built as a computational-biology learning project.
 
-**Status:** Phase 1 complete (image import and viewing). See `PROJECT_STATE.md`.
+**Status:** Phases 0–7 complete. Phase 8 extensions so far: cell-cycle staging from DNA content and local background correction. You can import an image, segment the nuclei with a classical watershed, StarDist or Cellpose-SAM, inspect and measure every nucleus, batch-process images and export the results. Validated on BBBC039 and BBBC038 (VALIDATION.md). See `PROJECT_STATE.md`.
 
 BioImage is a research-support and educational tool. It is not a clinically validated diagnostic system.
 
@@ -11,6 +11,7 @@ BioImage is a research-support and educational tool. It is not a clinically vali
 | File | Purpose |
 |---|---|
 | `PROJECT_STATE.md` | Current phase, status, next actions. **Read this first.** |
+| `docs/HOW_BIOIMAGE_WORKS.md` | The whole method on one page, with self-check questions |
 | `docs/PHASE0_SPECIFICATION.md` | Research, critical review, architecture proposal, roadmap, risks, open decisions |
 | `ARCHITECTURE.md` | System components, data flow, interfaces |
 | `SCIENTIFIC_METHODS.md` | Algorithms, mathematical definitions, assumptions, limitations |
@@ -24,7 +25,8 @@ BioImage is a research-support and educational tool. It is not a clinically vali
 engine/     Python package bioimage_engine (the scientific core) + tests
 backend/    FastAPI application
 frontend/   Browser UI
-notebooks/  Learning notebooks
+notebooks/  Learning notebooks (01–06, built by scripts/build_notebooks.py)
+exercises/  Functions to write yourself, checked by tests (see exercises/README.md)
 scripts/    Benchmark and dataset scripts
 data/       Sample images (tracked) and benchmark datasets (git-ignored)
 ```
@@ -53,7 +55,7 @@ Uploaded images are stored in `./workspace/` (change with `BIOIMAGE_WORKSPACE`).
 uv sync --extra ml            # adds PyTorch, TensorFlow, cellpose, stardist (several GB)
 uv run --extra ml uvicorn bioimage_backend.app:app --reload
 ```
-Use `--extra ml` on every `uv run`, otherwise uv removes the extra packages again. Model weights are downloaded on first use (StarDist from GitHub, Cellpose-SAM ~1.2 GB from Hugging Face). Cellpose-SAM weights are for non-commercial use. On a machine without a GPU, Cellpose-SAM takes ~15 s per 520 × 696 image. The methods are available through the API (`/api/methods`); the analysis panel in the UI still shows only the classical method's controls.
+Use `--extra ml` on every `uv run`, otherwise uv removes the extra packages again. Model weights are downloaded on first use (StarDist from GitHub, Cellpose-SAM ~1.2 GB from Hugging Face). Cellpose-SAM weights are for non-commercial use. On a machine without a GPU, Cellpose-SAM takes ~10–15 s per 520 × 696 image. With the extra installed, Cellpose-SAM is the default method in the Analysis panel (StarDist and classical selectable); without it, the classical method is the default and the others are shown as unavailable.
 
 Synthetic sample images are in `data/samples/` (regenerate with `uv run python scripts/make_sample_images.py`).
 
@@ -64,6 +66,7 @@ uv run pytest                 # engine + backend
 uv run ruff check .           # Python lint
 cd frontend && npm test       # frontend unit tests
 cd frontend && npm run e2e    # browser smoke test (needs both servers running and Chrome)
+uv run pytest exercises -v    # your exercise functions (skipped until written)
 BIOIMAGE_ML_TESTS=1 uv run --extra ml pytest engine/tests/test_dl_methods.py   # slow model tests
 ```
 

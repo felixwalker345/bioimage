@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-19 (completion review)_
 
 ## Current phase
 **Phase 8 — extensions: cell-cycle staging from DNA content implemented (2026-12-19).** A "Cell cycle" tab (single image) and a pooled "Cell cycle (all images)" report (batch) estimate G1 / S / G2/M fractions from integrated DNA-stain intensity with a Dean–Jett-style mixture model, with warnings when the histogram does not support staging. Validated on synthetic populations and against annotated BBBC039 nuclei (VALIDATION.md). Notebook `06_cell_cycle`.
@@ -41,6 +41,25 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Phase 7: background jobs (`backend/jobs.py`), batch panel (all images, per-image table, combined CSV/ZIP), per-nucleus `qc_flags` (validated: flagged nuclei are wrong 3–4× more often), manual calibration (PUT `/calibration`), past analyses list/reopen.
 - Phase 8 (cell cycle): `cellcycle` engine module (usable-nucleus filter, KDE peak finding with G2-arrest check, sub-G1 / >4N outliers, mixture-model fit, per-image normalisation, model curves), `cellcycle_report` backend module, `GET /api/analyses/{id}/cell-cycle` and `GET /api/jobs/{id}/cell-cycle`, CellCyclePanel (stacked DNA histogram with model curves, phase table, warnings, per-image fractions, assumption text), `scripts/export_dna_content.py`, notebook 06.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
+
+## Review against the directive's definition of success (2026-12-19)
+Checked from a fresh clone of GitHub `main` (no deep-learning extra): `uv sync`, 131 Python tests pass (2 model tests skipped by design), lint clean, `npm ci`, 7 frontend tests, production build, browser smoke test passes with the classical method as default.
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Functioning browser application | Met | Smoke test (upload → segment → inspect → measure → batch → export) on fresh clone and full install |
+| Microscopy images can be imported | Met | PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF, OME-TIFF; calibration kept with its source |
+| Nuclei automatically detected | Met | Seeds (classical) or network detections |
+| Individual nuclei segmented | Met | Three methods with one label-image interface |
+| Measurements extracted | Met | 30 per-nucleus features, population summary |
+| Annotated images displayed | Met | Label, outline, flagged overlays; click to inspect |
+| Quantitative data exported | Met | CSV, ZIP (labels TIFF, annotated PNG, provenance) |
+| Tested against reference data | Met | BBBC039 (tuned on train, test once), BBBC038 generalisation |
+| Performance limitations documented | Met | VALIDATION.md, Known limitations below |
+| Architecture understandable | Met | ARCHITECTURE.md; engine independent of web app |
+| User understands the principal methods | **Not verifiable by me** | Notebooks 01–06, `docs/HOW_BIOIMAGE_WORKS.md` (with self-check questions) and `exercises/` (six functions to write, checked by tests) are in place. Only Felix can do this part. |
+
+Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (D3) had never been written; they now exist in `exercises/`. The README was also out of date (it still said Phase 1).
 
 ## Decisions
 - D1 Frontend: React + TypeScript, thin (Felix, 2026-12-18).
@@ -89,5 +108,6 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Phase 8 (local background, 2026-12-19): per-nucleus ring background (`background_local`, `intensity_integrated_localbg`), `background_unevenness` in the summary with a warning above 0.25; cell-cycle staging uses it. Under a 2× illumination ramp, staging with the global background failed (G1 CV 0.25) and with the local one matched the original (G1 CV 0.10, 99 % same calls).
 
 ## Immediate next actions
-1. Felix to choose the next Phase 8 step (options: local background for intensity, more morphology, a second marker channel for direct phase markers).
-2. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
+1. Felix: work through `exercises/` and the self-check questions in `docs/HOW_BIOIMAGE_WORKS.md`.
+2. Next Phase 8 candidates: validate cell-cycle staging on a dataset with a direct phase marker (EdU or phospho-H3), more morphology/texture features.
+3. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.

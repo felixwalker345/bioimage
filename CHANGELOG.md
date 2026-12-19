@@ -78,3 +78,8 @@
 - Engine: `local_background` (ring 2–8 px around each nucleus, other nuclei excluded), new columns `background_local` and `intensity_integrated_localbg`, `background_unevenness` in the summary.
 - Backend: uneven-background warning (score > 0.25); cell-cycle reports use local-background DNA content (older analyses fall back to the global one).
 - Validation: `scripts/experiment_local_background.py` (illumination ramp, VALIDATION.md).
+
+## 2026-12-19 — Completion review
+- Fresh-clone check (install, tests, build, browser smoke test) passes.
+- `exercises/`: six functions for Felix to write (Otsu, IoU, F1 matching, circularity, local-background intensity, DNA peaks), with tests that skip until written; verified against reference solutions.
+- `docs/HOW_BIOIMAGE_WORKS.md`: the method on one page with self-check questions. README brought up to date.
