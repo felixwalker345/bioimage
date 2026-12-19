@@ -179,6 +179,11 @@ class JobStore:
     def _done_items(self, job_id: str) -> list[dict[str, Any]]:
         return [i for i in self.get(job_id)["items"] if i["status"] == "done"]
 
+    def measurement_frames(self, job_id: str) -> list[tuple[str, str, pd.DataFrame]]:
+        """(filename, analysis id, measurements) for each successfully analysed image."""
+        return [(i["filename"], i["analysis_id"], self.analyses.measurements(i["analysis_id"]))
+                for i in self._done_items(job_id)]
+
     def combined_measurements(self, job_id: str) -> pd.DataFrame:
         """All nuclei of all successfully analysed images, with the image as a column."""
         frames = []

@@ -647,6 +647,137 @@ What to notice:
 * Caicedo JC et al. (2019) Nucleus segmentation across imaging experiments: the 2018 Data Science Bowl. *Nat Methods* 16:1247–1253."""),
 ]
 
+NB06 = [
+    md("""# 06 · Cell-cycle staging from DNA content
+
+**Goal:** turn one number per nucleus, its integrated DNA-stain intensity, into an estimate of how many cells are in G1, S and G2/M, and learn how far that estimate can be trusted.
+
+**Data:** **synthetic** populations (made here, with known answers) and **real** BBBC039 nuclei (U2OS, Hoechst). The real per-nucleus tables are made by `scripts/export_dna_content.py`.
+
+Concepts: DNA content (2N, 4N) · integrated intensity · histograms and kernel density estimates · gating · mixture models and maximum likelihood · posterior probability · why per-image normalisation is needed."""),
+    md("""## 1. Why intensity tells you the cell-cycle phase
+
+Hoechst and DAPI bind DNA. If the stain is applied the same way to every cell and the camera is not saturated, the **total** light from a nucleus (sum of its background-subtracted pixel values, the *integrated intensity*) is roughly proportional to how much DNA it holds. Mean intensity would not work: a G2 nucleus is also bigger, so its mean barely changes.
+
+* **G1:** one copy of the genome, 2N.
+* **S:** DNA is being copied, anywhere between 2N and 4N.
+* **G2 and M:** two copies, 4N, so about **twice** the G1 value.
+
+Flow cytometrists have used this since the 1970s (Krishan 1975). Imaging does the same from pictures (Roukos et al. 2015), with extra error sources: segmentation, uneven illumination, out-of-focus light."""),
+    code("""from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from bioimage_engine.cellcycle import stage, usable_mask, normalise_per_image, model_curves, PHASES
+
+plt.rcParams.update({"figure.dpi": 110})
+ROOT = Path("..")
+RES = ROOT / "validation/results"
+rng = np.random.default_rng(1)
+
+def population(n, f_g1, f_s, f_g2, cv=0.08, g1=1000.0):
+    \"\"\"Synthetic DNA contents with known phases. Not real cells.\"\"\"
+    k = rng.multinomial(n, [f_g1, f_s, f_g2])
+    x = np.concatenate([rng.normal(g1, cv * g1, k[0]),
+                        rng.uniform(g1, 2 * g1, k[1]) * (1 + rng.normal(0, cv, k[1])),
+                        rng.normal(2 * g1, 2 * cv * g1, k[2])])
+    return x, np.array(["G1"] * k[0] + ["S"] * k[1] + ["G2/M"] * k[2])
+
+x, truth = population(2000, 0.55, 0.25, 0.20)
+fig, ax = plt.subplots(figsize=(6, 3))
+for ph in ["G1", "S", "G2/M"]:
+    ax.hist(x[truth == ph], bins=80, range=(0, 3000), alpha=0.6, label=ph)
+ax.set_xlabel("integrated DNA-stain intensity (synthetic units)"); ax.set_ylabel("nuclei"); ax.legend()
+ax.set_title("Synthetic population: 55 % G1, 25 % S, 20 % G2/M");"""),
+    md("""## 2. Gates versus a model
+
+The simplest approach is **gating**: call everything within 2 SD of the G1 peak "G1", within 2 SD of the G2 peak "G2/M", and the rest "S". Look at the plot above: S-phase cells overlap both peaks, so gates count early-S cells as G1 and late-S cells as G2/M. S is under-counted.
+
+A **mixture model** instead describes the whole histogram as a sum of three shapes, in the spirit of Dean & Jett (1974):
+
+* G1: a Gaussian at position $g$ with width $\\\\text{CV}\\\\cdot g$;
+* G2/M: a Gaussian at $r\\\\cdot g$ (expect $r \\\\approx 2$) with the same CV;
+* S: a flat band between $g$ and $r g$, blurred by the same CV.
+
+The weights of the three shapes are found by **maximum likelihood**: choose the parameters that make the observed values most probable. Those weights are the phase fractions. Each nucleus then gets the phase with the highest **posterior probability**, which is still only a best guess where shapes overlap."""),
+    code("""res, phases = stage(x)
+print("fitted G2/G1 ratio %.2f, G1 CV %.3f" % (res.g2_g1_ratio, res.g1_cv))
+print("model fractions:", {k: round(v, 3) for k, v in res.fractions.items()})
+print("per-nucleus agreement with the truth: %.0f %%" % (100 * (phases == truth).mean()))
+
+for name in ["gates", "mixture_model"]:
+    d = pd.read_csv(RES / f"cellcycle/synthetic_{name}.csv")
+    print(f"\\n{name}: mean bias in the S fraction (estimated - true), by population and CV")
+    print(d.groupby(["pop", "cv"]).bias_S.mean().unstack().round(3))"""),
+    md("""The table comes from many synthetic populations (n = 100, 300, 2000; CV 5–12 %). Gates under-count S by up to 33 percentage points in an S-rich population; the model's bias stays within about 1 point. The model's *random* error (spread across repeats) is still 2–12 points, larger for small n and wide peaks. **Report fractions with that uncertainty in mind.**"""),
+    md("""## 3. Real nuclei: BBBC039
+
+BBBC039 images were taken with different exposures, so one image's G1 peak can be 16 times brighter than another's. Pooling raw values would smear the peaks. So each image is divided by **its own** G1 peak first (`normalise_per_image`), making G1 = 1 and G2/M ≈ 2 in every image.
+
+Nuclei that touch the border (cut off) or carry a QC flag (tiny, irregular, saturated...) are left out: they would add false low or high values."""),
+    code("""def pooled(source):
+    d = pd.read_csv(RES / f"dna_content/bbbc039_{source}.csv")
+    use = usable_mask(d.touches_border.values, d.qc_flags.fillna("").values)
+    rel = normalise_per_image(d.intensity_integrated_bgsub.values, d.image.values, use)
+    r, ph = stage(rel[use])
+    return d, rel, use, r
+
+d, rel, use, r = pooled("annotation")
+print(f"{use.sum()} usable annotated nuclei from {d.image.nunique()} images")
+print("ratio %.3f, CV %.3f, warnings: %s" % (r.g2_g1_ratio, r.g1_cv, r.warnings or "none"))
+curves = model_curves(r)
+bins = np.linspace(0, 3.5, 120)
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.hist(rel[use], bins=bins, color="0.75", label="annotated nuclei")
+scale = use.sum() * (bins[1] - bins[0])
+for ph in ["G1", "S", "G2/M"]:
+    ax.plot(curves["x"], np.array(curves[ph]) * scale, label="model " + ph)
+ax.set_xlabel("relative DNA content (G1 = 1)"); ax.set_ylabel("nuclei"); ax.legend(fontsize=8)
+ax.set_title("BBBC039: G2/M peak sits at about twice G1");"""),
+    md("""The G2/G1 ratio of about 2.0 is a check that the stain and the measurement behave as expected: nothing forced it to be 2.
+
+### Does the segmentation method change the answer?
+
+Expert outlines are the reference. Each method's own outlines give its own estimate. A good segmenter should give similar fractions; one that merges touching nuclei will invent "G2/M" cells (two G1 nuclei added together look like 4N)."""),
+    code("""files = {"annotation": "annotation", "classical": "classical-watershed",
+         "stardist": "stardist", "cellpose": "cellpose_test"}
+test_images = set(pd.read_csv(RES / "dna_content/bbbc039_cellpose_test.csv").image)
+rows = []
+for name, f in files.items():
+    dd = pd.read_csv(RES / f"dna_content/bbbc039_{f}.csv")
+    dd = dd[dd.image.isin(test_images)].reset_index(drop=True)   # same 50 test images for all
+    uu = usable_mask(dd.touches_border.values, dd.qc_flags.fillna("").values)
+    rr, _ = stage(normalise_per_image(dd.intensity_integrated_bgsub.values, dd.image.values, uu)[uu])
+    rows.append({"source": name, "images": dd.image.nunique(), "nuclei used": int(uu.sum()),
+                 "G2/G1": rr.g2_g1_ratio, "G1 CV": rr.g1_cv,
+                 **{p: rr.fractions.get(p) for p in PHASES}, "warnings": "; ".join(rr.warnings) or "none"})
+pd.DataFrame(rows).set_index("source").round(3)"""),
+    md("""All four rows use the same 50 test images (Cellpose-SAM takes about 15 s per image, so it was run on the test split only). Cellpose-SAM and StarDist give fractions close to the annotation's; the classical method moves cells from S to G2/M and widens the G1 peak. VALIDATION.md also compares the fractions image by image.
+
+## 4. What this can and cannot tell you
+
+* It measures **DNA content**, not phase directly. G2 and M look the same; a G2 nucleus and two merged G1 nuclei can look the same.
+* It assumes a **stoichiometric stain**, even illumination and unsaturated pixels. Background correction matters.
+* The flat-S assumption is an approximation; real S-phase distributions are not perfectly even.
+* The fractions are population estimates with real uncertainty (section 2); a single nucleus's label is a best guess.
+* It is not a substitute for a direct marker (EdU for S phase, phospho-histone H3 for mitosis) when the answer matters.
+
+## Exercises
+
+1. Generate a population with CV = 0.15. What warnings does `stage` give, and why does a wide G1 peak make staging unreliable?
+2. Make a population where 20 % of "G1" nuclei are accidentally merged in pairs (add two G1 values). How do the fractions change? Which QC flag in BioImage is meant to catch this?
+3. Skip `normalise_per_image` and stage the raw annotated values. What happens to the histogram?
+4. Why is integrated intensity used rather than mean intensity? Check it: plot both against area for the annotated nuclei.
+
+## References
+
+* Dean PN, Jett JH (1974) Mathematical analysis of DNA distributions derived from flow microfluorometry. *J Cell Biol* 60:523–527. doi:10.1083/jcb.60.2.523.
+* Krishan A (1975) Rapid flow cytofluorometric analysis of mammalian cell cycle by propidium iodide staining. *J Cell Biol* 66:188–193. doi:10.1083/jcb.66.1.188.
+* Darzynkiewicz Z (2010) Critical aspects in analysis of cellular DNA content. *Curr Protoc Cytom* Chapter 7: Unit 7.2. doi:10.1002/0471142956.cy0702s52.
+* Roukos V, Pegoraro G, Voss TC, Misteli T (2015) Cell cycle staging of individual cells by fluorescence microscopy. *Nat Protoc* 10:334–348. doi:10.1038/nprot.2015.016."""),
+]
+
 
 def build(name: str, cells: list) -> Path:
     nb = nbformat.v4.new_notebook(cells=cells)
@@ -661,11 +792,12 @@ def build(name: str, cells: list) -> Path:
 if __name__ == "__main__":
     import sys
 
-    wanted = sys.argv[1:] or ["01", "02", "03", "04", "05"]
+    wanted = sys.argv[1:] or ["01", "02", "03", "04", "05", "06"]
     books = {"01": ("01_thresholding_and_seeds.ipynb", NB01),
              "02": ("02_watershed_and_scoring.ipynb", NB02),
              "03": ("03_measuring_nuclei.ipynb", NB03),
              "04": ("04_validation.ipynb", NB04),
-             "05": ("05_deep_learning_comparison.ipynb", NB05)}
+             "05": ("05_deep_learning_comparison.ipynb", NB05),
+             "06": ("06_cell_cycle.ipynb", NB06)}
     for key in wanted:
         print("wrote", build(*books[key]))

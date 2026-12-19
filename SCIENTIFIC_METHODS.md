@@ -89,6 +89,17 @@ Both are used with their published weights and default thresholds; nothing is tr
 - **Cellpose-SAM** `cpsam_v2` (Pachitariu et al. 2025). A transformer (SAM image encoder) predicts a cell probability and a flow field pointing to each object's centre; pixels are grouped by following the flows (flow threshold 0.4, cell-probability threshold 0, minimum size 15 px). No diameter needed. Code BSD-3; weights trained on data including CC-BY-NC sets (non-commercial).
 - Both return a label image, so measurement, QC, overlays and export are identical across methods. They produce no seeds or intermediate layers; object centroids are reported as seeds.
 
+## Cell-cycle staging from DNA content (implemented, Phase 8)
+Module `bioimage_engine.cellcycle`; principle as in DNA-content flow cytometry (Krishan 1975; Darzynkiewicz 2010) applied to images (Roukos et al. 2015).
+- **Quantity:** `intensity_integrated_bgsub` = sum over the nucleus of (pixel − global background median). Proportional to DNA content only if the stain is stoichiometric, illumination even and pixels unsaturated.
+- **Nuclei used:** interior (not touching the border) and without QC flags. Fewer than 200 → warning.
+- **G1 peak:** maximum of a Gaussian KDE (bandwidth 0.06 × SD). Values are first divided by their median. If another peak at least 25 % as tall as the tallest lies at 0.4–0.6 × its position, that one is G1 (protects against G2-arrested populations). G2/M is searched at 1.6–2.4 × G1. G1 SD is taken from the left half-width at half maximum (S-phase cells do not reach the left flank).
+- **Outliers:** sub-G1 below G1 − 4 SD; > 4N above G2 + 4 SD·ratio. Counted and reported, not fitted.
+- **Model (Dean & Jett 1974 style):** density = w₁·N(g, (c g)²) + w₂·N(r g, (c r g)²) + w_S·[Uniform(g, r g) blurred by CV c], S integrated over 64 steps. Parameters (w via softmax, r ∈ [1.5, 2.5], c ∈ [0.01, 0.40], g) fitted by maximum likelihood (Nelder–Mead), started from the KDE estimates. Phase fractions = fitted weights rescaled to the nuclei inside the outlier limits; each nucleus gets the phase with the largest posterior probability.
+- **Warnings:** n < 200 (staging refused below 30); no peak; no G2/M peak (gate put at 2 × G1); G1 width not measurable; fit did not converge; ratio outside 1.75–2.25; G1 CV > 0.15.
+- **Batch:** each image's values are divided by that image's G1 peak before pooling (exposure differs between images; on BBBC039 by up to 16×).
+- **Limitations:** G2 vs M not separable; merged G1 pairs look like G2/M; flat-S approximation; per-nucleus calls are uncertain where components overlap; no direct phase marker.
+
 ## Known limitations
 Measured on BBBC039 (Phase 5, VALIDATION.md):
 - A single global threshold misses dim nuclei and under-estimates area by ~4 % (median) because it cuts off the dim rim.

@@ -443,3 +443,38 @@ export async function setCalibration(imageId: string, pixelSizeUm: number | null
   })
   return (await check(res)).json()
 }
+
+// ------------------------------------------------------------------ cell cycle (Phase 8)
+export const PHASES = ['sub-G1', 'G1', 'S', 'G2/M', '>4N'] as const
+export type Phase = (typeof PHASES)[number]
+
+export interface CellCycleReport {
+  unit: string
+  relative: boolean
+  assumption: string
+  result: {
+    n_used: number
+    n_excluded: number
+    g1_peak: number | null
+    g2_peak: number | null
+    g2_g1_ratio: number | null
+    g1_cv: number | null
+    fractions: Partial<Record<Phase, number>>
+    counts: Partial<Record<Phase, number>>
+    warnings: string[]
+    ok: boolean
+  } | null
+  curves: { x?: number[]; G1?: number[]; S?: number[]; 'G2/M'?: number[] }
+  nuclei: { label: number[]; dna: number[]; phase: string[]; image?: string[] }
+  per_image?: ({ image: string; analysis_id: string; n_used: number } & Partial<Record<Phase, number | null>>)[]
+  per_image_note?: string
+}
+
+export async function getCellCycle(analysisId: string): Promise<CellCycleReport> {
+  return (await check(await fetch(`/api/analyses/${analysisId}/cell-cycle`))).json()
+}
+
+export async function getJobCellCycle(jobId: string): Promise<CellCycleReport> {
+  return (await check(await fetch(`/api/jobs/${jobId}/cell-cycle`))).json()
+}
+

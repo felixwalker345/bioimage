@@ -177,6 +177,48 @@ Per-image F1 (faint points) and pooled F1 (bars) by nucleus-size group. Classica
 
 - Stage 1 test scores are lower for every method and AP is low (0.19–0.41) even when F1 is reasonable, consistent with coarser annotations in that set; this was not investigated further.
 
+## Cell-cycle staging from DNA content (Phase 8, 2026-12-19)
+
+**Question:** do the G1 / S / G2/M fractions estimated from integrated Hoechst intensity agree with the truth (synthetic data) and with the fractions from expert outlines (real data)? There is **no ground-truth cell-cycle phase** for BBBC039 (no EdU or phospho-H3 channel), so on real images we can only check (a) that the histogram behaves as DNA content should and (b) that segmentation does not change the answer.
+
+### Synthetic populations (known fractions)
+Three populations (cycling 55/25/20 %, S-rich, G2-arrested), G1 CV 5, 8 and 12 %, n = 100, 300 and 2000, repeated. Mean bias in the S fraction (estimated − true), from `validation/results/cellcycle/synthetic_*.csv`:
+
+| Population | CV | Gates (± 2 SD) | Mixture model |
+|---|---|---|---|
+| cycling | 0.05 / 0.08 / 0.12 | −0.075 / −0.117 / −0.151 | +0.003 / −0.001 / −0.011 |
+| S-rich | 0.05 / 0.08 / 0.12 | −0.153 / −0.230 / −0.325 | +0.001 / −0.009 / −0.006 |
+| G2 arrest | 0.05 / 0.08 / 0.12 | −0.034 / −0.024 / +0.008 | +0.003 / 0.000 / +0.014 |
+
+The model removes the systematic under-count of S that gates have. Its random error (SD of the S fraction across repeats) is 0.02–0.12, larger at small n and wide peaks, so **fractions from a few hundred nuclei are uncertain by several percentage points**. Per-nucleus phase calls agree with the truth for 71–94 % of nuclei (lower when peaks are wide). These tests show the code recovers what was put in; they say nothing about real cells.
+
+### Real nuclei: BBBC039 (U2OS, Hoechst)
+All BBBC039 images with annotations (197), interior and unflagged nuclei, each image normalised by its own G1 peak (exposures differ by up to 16× between images): 18 005 nuclei, fitted G2/G1 ratio **2.02**, G1 CV 0.105, G1 0.573, S 0.241, G2/M 0.143, sub-G1 0.031, > 4N 0.013, no warnings (notebook 06). The ratio of about 2 was not imposed by the method; it supports the use of integrated intensity as DNA content here.
+
+**Does the segmentation method change the answer?** Same 50 test images for every source (`scripts/compare_cellcycle_sources.py`, `validation/results/cellcycle/bbbc039_test_*.csv`):
+
+| Nuclei from | Used | G2/G1 | G1 CV | sub-G1 | G1 | S | G2/M | > 4N | Warnings |
+|---|---|---|---|---|---|---|---|---|---|
+| Annotation | 4 405 | 2.014 | 0.112 | 0.030 | 0.587 | 0.228 | 0.140 | 0.015 | none |
+| Classical | 4 451 | 2.087 | 0.157 | 0.045 | 0.565 | 0.176 | 0.190 | 0.024 | wide G1 peak |
+| StarDist | 4 369 | 2.016 | 0.101 | 0.021 | 0.576 | 0.262 | 0.127 | 0.015 | none |
+| Cellpose-SAM | 4 388 | 2.023 | 0.100 | 0.022 | 0.582 | 0.248 | 0.131 | 0.017 | none |
+
+Per-image phase fractions compared with those from annotations (50 images; mean absolute difference, Pearson r):
+
+| Method | G1 | S | G2/M |
+|---|---|---|---|
+| Classical | 0.055, r 0.86 | 0.056, r 0.80 | 0.054, r 0.73 |
+| StarDist | 0.027, r 0.96 | 0.036, r 0.85 | 0.019, r 0.94 |
+| Cellpose-SAM | 0.016, r 0.99 | 0.021, r 0.97 | 0.011, r 0.97 |
+
+Cellpose-SAM (the default) reproduces the annotation-based fractions most closely. The classical method shifts cells from S into G2/M (merged nuclei add up to 4N) and widens the G1 peak, which triggers the app's warning. StarDist slightly over-counts S, consistent with its outlines being ~4 % larger (more background included).
+
+### Not established
+- Whether the fractions are *biologically* right: that needs a direct phase marker (EdU, phospho-histone H3) on the same cells.
+- Other cell lines, stains (DAPI, propidium iodide), magnifications and uneven illumination.
+- Small samples: a single image here has ~90 usable nuclei, below the 200 at which the app stops warning.
+
 ## Do QC flags point at real errors? (Phase 7)
 Validation split, 41 images not in DSB. A predicted nucleus counts as an error if no annotated nucleus matches it at IoU > 0.5 (`qc_flags_validation_not_in_dsb.json`).
 

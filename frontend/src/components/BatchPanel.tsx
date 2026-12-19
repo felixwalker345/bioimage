@@ -1,7 +1,9 @@
-import { Alert, Anchor, Button, Group, Progress, Stack, Table, Text } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Modal, Progress, Stack, Table, Text } from '@mantine/core'
 import { useState } from 'react'
 import { BatchCompare } from './BatchCompare'
+import { CellCyclePanel } from './CellCyclePanel'
 import {
+  type CellCycleReport,
   type ImageRecord,
   type Job,
   type JobSummaryRow,
@@ -9,6 +11,7 @@ import {
   type MethodParams,
   cancelJob,
   createJob,
+  getJobCellCycle,
   getJobSummary,
   jobExportUrl,
   waitForJob,
@@ -35,6 +38,17 @@ export function BatchPanel({ images, method, params, channel, onOpen }: Props) {
   const [rows, setRows] = useState<JobSummaryRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [comparing, setComparing] = useState(false)
+  const [cellCycle, setCellCycle] = useState<CellCycleReport | 'loading' | null>(null)
+  const openCellCycle = async () => {
+    if (!job) return
+    setCellCycle('loading')
+    try {
+      setCellCycle(await getJobCellCycle(job.id))
+    } catch (e) {
+      setCellCycle(null)
+      setError((e as Error).message)
+    }
+  }
   const running = job !== null && (job.status === 'queued' || job.status === 'running')
 
   const run = async () => {
@@ -152,7 +166,13 @@ export function BatchPanel({ images, method, params, channel, onOpen }: Props) {
               Compare images
             </Button>
           </Group>
+          <Button size="compact-xs" variant="light" onClick={() => void openCellCycle()} disabled={done.length === 0} loading={cellCycle === 'loading'} data-testid="open-cell-cycle">
+            Cell cycle (all images)
+          </Button>
           <BatchCompare jobId={job.id} opened={comparing} onClose={() => setComparing(false)} onOpen={onOpen} />
+          <Modal opened={cellCycle !== null && cellCycle !== 'loading'} onClose={() => setCellCycle(null)} title="Cell cycle, all images pooled" size="xl">
+            {cellCycle && cellCycle !== 'loading' && <CellCyclePanel report={cellCycle} />}
+          </Modal>
         </>
       )}
     </Stack>

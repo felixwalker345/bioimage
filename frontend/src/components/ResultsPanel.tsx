@@ -15,8 +15,9 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MeasurementColumn, MeasurementRow, MeasurementTable, PopulationSummary } from '../api'
-import { exportUrl } from '../api'
+import type { CellCycleReport, MeasurementColumn, MeasurementRow, MeasurementTable, PopulationSummary } from '../api'
+import { exportUrl, getCellCycle } from '../api'
+import { CellCyclePanel } from './CellCyclePanel'
 import { histogram } from '../stats'
 import { Plot } from './Plot'
 
@@ -59,6 +60,17 @@ function label(col: MeasurementColumn | undefined): string {
 
 export function ResultsPanel({ analysisId, table, summary, calibrated, selectedLabel, onSelect }: Props) {
   const [tab, setTab] = useState<string | null>('summary')
+  const [cellCycle, setCellCycle] = useState<{ id: string; report: CellCycleReport | null; error: string | null } | null>(null)
+  useEffect(() => {
+    if (tab !== 'cellcycle' || cellCycle?.id === analysisId) return
+    let alive = true
+    getCellCycle(analysisId)
+      .then((report) => alive && setCellCycle({ id: analysisId, report, error: null }))
+      .catch((e: Error) => alive && setCellCycle({ id: analysisId, report: null, error: e.message }))
+    return () => {
+      alive = false
+    }
+  }, [tab, analysisId, cellCycle?.id])
   const [allColumns, setAllColumns] = useState(false)
   const [sort, setSort] = useState<{ key: string; asc: boolean }>({ key: 'label', asc: true })
   const [histFeature, setHistFeature] = useState('area')
@@ -133,6 +145,9 @@ export function ResultsPanel({ analysisId, table, summary, calibrated, selectedL
           <Tabs.Tab value="summary">Summary</Tabs.Tab>
           <Tabs.Tab value="table">Measurements ({table.rows.length})</Tabs.Tab>
           <Tabs.Tab value="charts">Charts</Tabs.Tab>
+          <Tabs.Tab value="cellcycle" data-testid="tab-cellcycle">
+            Cell cycle
+          </Tabs.Tab>
         </Tabs.List>
         <Group gap="xs" wrap="nowrap">
           <Button size="compact-xs" variant="default" component="a" href={exportUrl(analysisId, 'csv')} data-testid="export-csv">
@@ -378,6 +393,18 @@ export function ResultsPanel({ analysisId, table, summary, calibrated, selectedL
               />
             </Stack>
           </SimpleGrid>
+        </ScrollArea>
+      </Tabs.Panel>
+
+      <Tabs.Panel value="cellcycle" style={{ flex: 1, minHeight: 0 }}>
+        <ScrollArea h="100%" px="sm" py={4}>
+          {cellCycle?.id === analysisId && cellCycle.report && <CellCyclePanel report={cellCycle.report} />}
+          {cellCycle?.id === analysisId && cellCycle.error && (
+            <Text size="xs" c="red">
+              {cellCycle.error}
+            </Text>
+          )}
+          {cellCycle?.id !== analysisId && <Text size="xs">Fitting the DNA-content model…</Text>}
         </ScrollArea>
       </Tabs.Panel>
     </Tabs>

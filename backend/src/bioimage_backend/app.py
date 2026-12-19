@@ -27,6 +27,7 @@ from bioimage_engine.overlay import (
     mask_overlay_rgba,
 )
 
+from . import cellcycle_report
 from .analyses import (
     AnalysisNotFound,
     AnalysisStore,
@@ -224,6 +225,19 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             return analyses.measurements_json(analysis_id)
         except AnalysisNotFound:
             raise HTTPException(404, "No measurements for this analysis.") from None
+
+    @app.get("/api/analyses/{analysis_id}/cell-cycle")
+    def cell_cycle(analysis_id: str):
+        try:
+            df = analyses.measurements(analysis_id)
+        except AnalysisNotFound:
+            raise HTTPException(404, "No measurements for this analysis.") from None
+        return cellcycle_report.single_image(df)
+
+    @app.get("/api/jobs/{job_id}/cell-cycle")
+    def job_cell_cycle(job_id: str):
+        job_or_404(job_id)
+        return cellcycle_report.pooled(jobs.measurement_frames(job_id))
 
     @app.put("/api/images/{image_id}/calibration")
     def set_calibration(image_id: str, body: CalibrationRequest):

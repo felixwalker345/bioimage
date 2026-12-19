@@ -180,3 +180,18 @@ def test_flagged_layer_png(client):
     job = wait(client, client.post("/api/jobs", json={"image_ids": [image_id]}).json()["id"])
     r = client.get(f"/api/analyses/{job['items'][0]['analysis_id']}/layers/flagged.png")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+def test_cell_cycle_reports_for_one_image_and_a_batch(client):
+    ids = [upload_synthetic(client, s, f"img{s}.tif") for s in (1, 2)]
+    job = wait(client, client.post("/api/jobs", json={"image_ids": ids}).json()["id"])
+    one = client.get(f"/api/analyses/{job['items'][0]['analysis_id']}/cell-cycle").json()
+    assert one["relative"] is False and "DNA content" in one["assumption"]
+    r = one["result"]
+    assert r["n_used"] + r["n_excluded"] == job["items"][0]["n_objects"]
+    assert not r["ok"] and any("usable nuclei" in w for w in r["warnings"])  # ~60 nuclei only
+    assert len(one["nuclei"]["dna"]) == len(one["nuclei"]["phase"]) == len(one["nuclei"]["label"])
+    pooled = client.get(f"/api/jobs/{job['id']}/cell-cycle").json()
+    assert pooled["relative"] is True and len(pooled["per_image"]) == 2
+    assert set(pooled["nuclei"]["image"]) <= {"img1.tif", "img2.tif"}
+    assert client.get("/api/analyses/" + "0" * 32 + "/cell-cycle").status_code == 404

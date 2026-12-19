@@ -1,0 +1,10 @@
+source,phase,images,MAE,r
+classical,G1,50,0.0551,0.864
+classical,S,50,0.0556,0.7952
+classical,G2/M,50,0.0538,0.7344
+stardist,G1,50,0.0269,0.9601
+stardist,S,50,0.036,0.8517
+stardist,G2/M,50,0.0193,0.9411
+cellpose,G1,50,0.0163,0.9935
+cellpose,S,50,0.0215,0.9735
+cellpose,G2/M,50,0.0109,0.9732

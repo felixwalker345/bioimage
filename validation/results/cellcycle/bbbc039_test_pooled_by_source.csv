@@ -1,0 +1,5 @@
+source,images,used,ratio,cv,sub-G1,G1,S,G2/M,>4N,warnings
+annotation,50,4405,2.0141,0.1116,0.0297,0.5872,0.2275,0.1401,0.0154,none
+classical,50,4451,2.0874,0.1565,0.0452,0.5648,0.176,0.1904,0.0235,G1 peak is wide (CV 16%): S phase cannot be separated reliably from G1 and G2/M.
+stardist,50,4369,2.0159,0.1013,0.021,0.5758,0.2617,0.1268,0.0147,none
+cellpose,50,4388,2.0229,0.1002,0.0222,0.5823,0.248,0.1308,0.0166,none

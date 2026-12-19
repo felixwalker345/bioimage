@@ -59,6 +59,8 @@ See spec §6. Core: numpy, scipy, scikit-image, tifffile, imageio, pydantic, pan
 | GET | `/api/jobs/{id}/summary` | One row per image: count, medians of key features, flagged nuclei, error |
 | POST | `/api/jobs/{id}/cancel` | Ask a queued/running job to stop; it finishes the current image, then marks the rest `cancelled` |
 | GET | `/api/jobs/{id}/distribution` | `?column=&include_border=`: per-image values of one measurement (interior nuclei by default) and the list of comparable columns |
+| GET | `/api/analyses/{id}/cell-cycle` | DNA-content staging of one analysis: peaks, ratio, CV, gates, phase fractions and counts, model curves, warnings, per-nucleus phase |
+| GET | `/api/jobs/{id}/cell-cycle` | Pooled staging of a batch, each image normalised by its own G1 peak (unit: relative DNA content, G1 = 1), plus per-image fractions |
 | GET | `/api/jobs/{id}/export.csv`, `.zip` | All nuclei of all images with an `image` column; ZIP adds per-image summary, job.json, manifests |
 
 The UI runs every analysis (single image or batch) as a job and polls for progress, so slow models never block the server's request handling. Job state is mirrored to `workspace/jobs/<id>.json`; jobs cut off by a restart are reported as `interrupted`.

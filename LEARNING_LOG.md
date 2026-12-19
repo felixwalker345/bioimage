@@ -133,3 +133,15 @@
 **Try it**
 - Notebook 05, section 6: find the size group where StarDist and Cellpose-SAM differ most, open one of those images, and look at what StarDist does to a large nucleus.
 
+
+## 2026-12-19 — Phase 8: cell-cycle staging from DNA content
+**Concepts introduced**
+- **DNA content as a measurement.** Integrated (summed, background-subtracted) intensity of a DNA stain is proportional to DNA amount: G1 = 2N, G2/M = 4N, S between. Mean intensity does not work because G2 nuclei are larger.
+- **Kernel density estimate.** A smooth histogram used to find peaks without depending on bin edges.
+- **Gating vs mixture models.** Gates (peak ± 2 SD) misassign the S-phase cells that overlap the peaks and under-count S by up to 33 percentage points on synthetic data. A mixture model fitted by **maximum likelihood** describes the whole histogram and removes most of that bias.
+- **Posterior probability.** For each nucleus, the share of the model density at its value that comes from each phase; the largest one gives its label, which is a best guess, not a certainty.
+- **Normalisation per image.** Exposure differs between images, so each image is scaled to its own G1 peak before pooling.
+- **Built-in checks.** A G2/G1 ratio near 2.0 is a test the data could fail; it is not forced by the method.
+
+**Try it**
+- Notebook 06: change the CV of the synthetic population and watch the warnings; skip per-image normalisation and look at what happens to the real histogram.

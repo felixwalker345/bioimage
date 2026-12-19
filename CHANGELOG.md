@@ -67,3 +67,9 @@
 - The app selects Cellpose-SAM by default (fallback StarDist, then classical), following the BBBC038 result; method description and run-status hint state its speed and first-run model load.
 - Smoke test checks the default and runs Cellpose-SAM once on the synthetic image (60 of 60 nuclei).
 
+
+## 2026-12-19 — Phase 8: cell-cycle staging
+- Engine: `cellcycle` (KDE peaks, outlier classes, Dean–Jett-style mixture model, per-image normalisation, model curves) with synthetic-population tests.
+- Backend: `cellcycle_report`; `GET /api/analyses/{id}/cell-cycle`, `GET /api/jobs/{id}/cell-cycle`.
+- Frontend: "Cell cycle" results tab and pooled batch report (stacked DNA histogram with model curves, phase fractions, warnings, per-image table, assumptions).
+- Validation: synthetic gate-vs-model comparison; BBBC039 annotated vs segmented nuclei (`scripts/export_dna_content.py`); notebook 06.
