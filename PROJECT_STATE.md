@@ -42,6 +42,8 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Phase 8 (cell cycle): `cellcycle` engine module (usable-nucleus filter, KDE peak finding with G2-arrest check, sub-G1 / >4N outliers, mixture-model fit, per-image normalisation, model curves), `cellcycle_report` backend module, `GET /api/analyses/{id}/cell-cycle` and `GET /api/jobs/{id}/cell-cycle`, CellCyclePanel (stacked DNA histogram with model curves, phase table, warnings, per-image fractions, assumption text), `scripts/export_dna_content.py`, notebook 06.
 - Frontend (React + TS + Mantine): upload button and drag-and-drop, image list, zoom/pan viewer (wheel zoom around cursor, fit, 1:1, pixelated at high zoom), cursor position in px and µm, channel/z/t selectors, contrast modes, metadata panel with file notes.
 
+- v1.1.0 (2026-12-19): first-use guided tutorial with a bundled real sample image (see CHANGELOG).
+
 ## Review against the directive's definition of success (2026-12-19)
 Checked from a fresh clone of GitHub `main` (no deep-learning extra): `uv sync`, 131 Python tests pass (2 model tests skipped by design), lint clean, `npm ci`, 7 frontend tests, production build, browser smoke test passes with the classical method as default.
 
@@ -80,6 +82,7 @@ Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (
 - scikit-image + SciPy + tifffile; no OpenCV.
 
 ## Known limitations / bugs
+- The app layout is built for desktop browsers. At phone width the analysis panel covers the viewer; the tutorial still runs there, but the app is not comfortable to use on a phone.
 - Only the first series of a multi-series TIFF is loaded (warned).
 - TIFF with both RGB samples and separate channels is rejected.
 - Duplicate uploads of the same file are stored twice.

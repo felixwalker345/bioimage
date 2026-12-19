@@ -54,6 +54,27 @@ def png_response(png: bytes, headers: dict[str, str] | None = None) -> Response:
 
 DEFAULT_WORKSPACE = Path(os.environ.get("BIOIMAGE_WORKSPACE", "workspace"))
 DEFAULT_MAX_UPLOAD_MB = int(os.environ.get("BIOIMAGE_MAX_UPLOAD_MB", "200"))
+SAMPLES_DIR = Path(os.environ.get(
+    "BIOIMAGE_SAMPLES", Path(__file__).resolve().parents[3] / "data" / "samples"))
+
+# Fixed catalogue: only these files can be loaded through /api/samples, so the
+# endpoint can never be used to read other files on disk.
+SAMPLES = {
+    "bbbc039": {
+        "file": "bbbc039_u2os_hoechst_A09_s1.tif",
+        "title": "Real: U2OS nuclei, Hoechst (BBBC039)",
+        "description": "A real 16-bit fluorescence image from the BBBC039 benchmark "
+                       "(Broad Bioimage Benchmark Collection, CC0). Used in the tutorial.",
+        "kind": "real",
+    },
+    "synthetic": {
+        "file": "synthetic_nuclei_2ch.ome.tif",
+        "title": "Synthetic: 2-channel OME-TIFF",
+        "description": "Generated test image with known ground truth and a 0.325 µm "
+                       "pixel size. Not real data.",
+        "kind": "synthetic",
+    },
+}
 
 
 def create_app(workspace: Path = DEFAULT_WORKSPACE,
@@ -92,6 +113,25 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             raise HTTPException(413, f"File is larger than the {max_upload_mb} MB limit.")
         try:
             return store.add(data, file.filename or "image")
+        except ImageLoadError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get("/api/samples")
+    def list_samples():
+        return [{"name": k, **{f: v[f] for f in ("title", "description", "kind")},
+                 "available": (SAMPLES_DIR / v["file"]).is_file()}
+                for k, v in SAMPLES.items()]
+
+    @app.post("/api/samples/{name}", status_code=201)
+    def load_sample(name: str):
+        sample = SAMPLES.get(name)
+        if sample is None:
+            raise HTTPException(404, "Unknown sample.")
+        path = SAMPLES_DIR / sample["file"]
+        if not path.is_file():
+            raise HTTPException(404, "Sample file is missing from data/samples.")
+        try:
+            return store.add(path.read_bytes(), sample["file"])
         except ImageLoadError as exc:
             raise HTTPException(422, str(exc)) from None
 

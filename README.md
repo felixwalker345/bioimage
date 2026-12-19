@@ -59,6 +59,8 @@ cd frontend && npm run dev
 
 Uploaded images are stored in `./workspace/` (change with `BIOIMAGE_WORKSPACE`). Nothing leaves your machine.
 
+**First time?** The app opens with a short guided tutorial. It loads a real sample image (BBBC039, U2OS nuclei), runs one analysis with you and points out each part of the screen, from checking the pixel size to exporting results. Skip it at any time, and reopen it later with **Tutorial** in the top bar.
+
 ### Optional: deep-learning methods (StarDist, Cellpose-SAM)
 
 ```bash

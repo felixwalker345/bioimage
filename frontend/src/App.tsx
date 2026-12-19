@@ -47,12 +47,15 @@ import {
   nucleusAt,
   nucleusByLabel,
   uploadImage,
+  loadSample,
 } from './api'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import { BatchPanel } from './components/BatchPanel'
 import { ImageViewer } from './components/ImageViewer'
 import { MetadataPanel } from './components/MetadataPanel'
 import { ResultsPanel } from './components/ResultsPanel'
+import { Tour, type TourStep } from './components/Tour'
+import { tourWasDone } from './tour'
 
 const ACCEPT = '.tif,.tiff,.png,.jpg,.jpeg,image/tiff,image/png,image/jpeg'
 
@@ -243,6 +246,158 @@ export default function App() {
     }
   }
 
+  const openSample = async (name: string) => {
+    setError(null)
+    setUploading(true)
+    try {
+      const rec = await loadSample(name)
+      await refresh()
+      select(rec.id)
+    } catch (e) {
+      setError(`Sample image: ${(e as Error).message}`)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const [tourOpen, setTourOpen] = useState(() => !tourWasDone())
+  const tourSteps: TourStep[] = [
+    {
+      title: 'Welcome to BioImage',
+      body: (
+        <>
+          BioImage finds cell nuclei in fluorescence microscope images, outlines each one and measures it. This
+          short tour runs one real analysis with you, from opening an image to exporting the results. It takes
+          about three minutes.
+          <br />
+          <br />
+          It uses a sample image of human U2OS cell nuclei stained with Hoechst, from the public BBBC039
+          dataset.
+        </>
+      ),
+      ready: selected !== null,
+      waitHint: 'Load the sample image to start, or open one of your own with Open images….',
+      action: { label: 'Load sample image', run: () => void openSample('bbbc039'), busy: uploading },
+    },
+    {
+      target: 'upload-button',
+      title: 'Opening your own images',
+      body: (
+        <>
+          This is how you open your own files: TIFF (including multi-page and OME-TIFF), PNG or JPEG. You can also
+          drag files onto the viewer. Images stay on your computer; nothing is uploaded to the internet.
+        </>
+      ),
+    },
+    {
+      target: 'viewer',
+      title: 'The image viewer',
+      body: (
+        <>
+          Scroll to zoom and drag to pan. <b>Fit</b> shows the whole image and <b>1:1</b> shows one screen pixel
+          per image pixel. <b>Display contrast</b> only changes how the image looks on screen. The measurements
+          always use the original pixel values.
+        </>
+      ),
+    },
+    {
+      target: 'tab-metadata',
+      onEnter: () => setAsideTab('metadata'),
+      title: 'Check the metadata first',
+      body: (
+        <>
+          This shows the image size, bit depth and channels, and most importantly the <b>pixel size</b>. This file
+          has no calibration, so sizes are reported in pixels. If you know your microscope's pixel size in µm, enter
+          it here and areas will also be given in µm².
+        </>
+      ),
+    },
+    {
+      target: 'method-select',
+      onEnter: () => setAsideTab('analysis'),
+      title: 'Choose a method',
+      body: (
+        <>
+          <b>Cellpose-SAM</b> (the default) was the most accurate in our tests but is slow without a GPU, about
+          10–15 s per image. <b>StarDist</b> is much faster and nearly as good on typical nuclei.{' '}
+          <b>Classical watershed</b> is fully explainable and is the one the learning notebooks build step by step.
+          The defaults are a good start.
+        </>
+      ),
+    },
+    {
+      target: 'run-analysis',
+      onEnter: () => setAsideTab('analysis'),
+      title: 'Run the segmentation',
+      body: (
+        <>
+          Click <b>Run segmentation</b>. The first Cellpose-SAM run also loads the model, which can take about a
+          minute. The rest of the app keeps working while it runs.
+        </>
+      ),
+      ready: analysis !== null,
+      waitHint: running ? 'Running… this step unlocks when it finishes.' : 'Click Run segmentation to continue.',
+      action: { label: 'Run it for me', run: () => void analyse(), busy: running },
+    },
+    {
+      target: 'viewer',
+      title: 'Check the outlines by eye',
+      body: (
+        <>
+          Each nucleus is now filled with its own colour. Before trusting any number, look closely: are touching nuclei split,
+          and are dim ones found? Click a nucleus to select it everywhere in the app. The overlay buttons above the
+          image switch between filled nuclei, <b>Outlines</b>, the mask and <b>Flagged</b>, which marks nuclei worth a second look.
+        </>
+      ),
+    },
+    {
+      target: 'results-panel',
+      title: 'The results',
+      body: (
+        <>
+          <b>Summary</b> gives population statistics, <b>Measurements</b> has one row per nucleus, and{' '}
+          <b>Charts</b> plots any measurement. Clicking a row or a point selects that nucleus in the image. Nuclei
+          cut off by the image edge are left out of shape measurements by default, because their shapes are
+          incomplete.
+        </>
+      ),
+    },
+    {
+      target: 'tab-cellcycle',
+      title: 'Cell cycle',
+      body: (
+        <>
+          This estimates the share of cells in G1, S and G2/M from each nucleus's total DNA stain. One image usually
+          has too few nuclei for a reliable answer, and the app will warn you about that. Pool several images with a
+          batch for real results.
+        </>
+      ),
+    },
+    {
+      target: 'batch-panel',
+      title: 'Batch processing',
+      body: (
+        <>
+          With several images open, this runs the same method and settings on all of them. Afterwards you can
+          compare images side by side and get a pooled cell-cycle report.
+        </>
+      ),
+    },
+    {
+      target: 'export',
+      title: 'Export',
+      body: (
+        <>
+          <b>Export CSV</b> saves the measurement table. <b>Export all (.zip)</b> also saves the label image, an
+          annotated PNG and every setting used, so the analysis can be checked or repeated later.
+          <br />
+          <br />
+          That's the whole workflow. You can reopen this tour at any time with <b>Tutorial</b> in the top bar.
+        </>
+      ),
+    },
+  ]
+
   const remove = async (id: string) => {
     await deleteImage(id)
     if (id === selectedId) setSelectedId(null)
@@ -262,13 +417,18 @@ export default function App() {
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
             <Title order={4}>BioImage</Title>
-            <Badge variant="light" color="gray" size="sm">
+            <Badge variant="light" color="gray" size="sm" visibleFrom="sm">
               nuclei analysis · research use only
             </Badge>
           </Group>
-          <Text size="xs" c="dimmed">
-            v1.0 · research use only
-          </Text>
+          <Group gap="sm">
+            <Button size="compact-xs" variant="subtle" onClick={() => setTourOpen(true)} data-testid="tour-open">
+              Tutorial
+            </Button>
+            <Text size="xs" c="dimmed" visibleFrom="sm">
+              v1.1 · research use only
+            </Text>
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -284,6 +444,11 @@ export default function App() {
           <Text size="xs" c="dimmed">
             TIFF, multipage TIFF, OME-TIFF, PNG or JPEG. Or drop files on the viewer.
           </Text>
+          {images.length === 0 && (
+            <Button size="xs" variant="light" onClick={() => void openSample('bbbc039')} loading={uploading} data-testid="load-sample">
+              Try a sample image
+            </Button>
+          )}
           <Text size="sm" fw={600} mt="xs">
             Images ({images.length})
           </Text>
@@ -345,7 +510,7 @@ export default function App() {
           )}
           {selected && m ? (
             <>
-              <Group px="sm" py={6} gap="lg" bg="dark.7" wrap="wrap">
+              <Group px="sm" py={6} gap="lg" bg="dark.7" wrap="wrap" data-tour="viewer-controls">
                 {m.size_c > 1 && (
                   <Select
                     size="xs"
@@ -534,7 +699,9 @@ export default function App() {
           <Tabs value={asideTab} onChange={setAsideTab} h="100%" style={{ display: 'flex', flexDirection: 'column' }}>
             <Tabs.List>
               <Tabs.Tab value="analysis">Analysis</Tabs.Tab>
-              <Tabs.Tab value="metadata">Metadata</Tabs.Tab>
+              <Tabs.Tab value="metadata" data-tour="tab-metadata">
+                Metadata
+              </Tabs.Tab>
             </Tabs.List>
             <ScrollArea flex={1} pt="sm">
               <Tabs.Panel value="analysis" pb="lg">
@@ -577,6 +744,7 @@ export default function App() {
           </Text>
         )}
       </AppShell.Aside>
+      {tourOpen && <Tour steps={tourSteps} onClose={() => setTourOpen(false)} />}
     </AppShell>
   )
 }

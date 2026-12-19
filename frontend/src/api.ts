@@ -77,6 +77,23 @@ export async function uploadImage(file: File): Promise<ImageRecord> {
   return (await check(await fetch('/api/images', { method: 'POST', body: form }))).json()
 }
 
+export interface SampleInfo {
+  name: string
+  title: string
+  description: string
+  kind: 'real' | 'synthetic'
+  available: boolean
+}
+
+export async function listSamples(): Promise<SampleInfo[]> {
+  return (await check(await fetch('/api/samples'))).json()
+}
+
+/** Copy one of the bundled sample images into the workspace, as if uploaded. */
+export async function loadSample(name: string): Promise<ImageRecord> {
+  return (await check(await fetch(`/api/samples/${encodeURIComponent(name)}`, { method: 'POST' }))).json()
+}
+
 export async function deleteImage(id: string): Promise<void> {
   await check(await fetch(`/api/images/${id}`, { method: 'DELETE' }))
 }

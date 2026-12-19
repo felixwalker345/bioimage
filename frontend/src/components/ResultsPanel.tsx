@@ -149,7 +149,7 @@ export function ResultsPanel({ analysisId, table, summary, calibrated, selectedL
             Cell cycle
           </Tabs.Tab>
         </Tabs.List>
-        <Group gap="xs" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" data-tour="export">
           <Button size="compact-xs" variant="default" component="a" href={exportUrl(analysisId, 'csv')} data-testid="export-csv">
             Export CSV
           </Button>

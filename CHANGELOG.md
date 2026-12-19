@@ -87,3 +87,8 @@
 ## 2026-12-19 — v1.0.0 (final)
 - Repository made public with a BSD-3 licence; README rewritten for new users with screenshots of real BBBC039 analyses.
 - Version 1.0.0 across engine, backend and frontend; the app header shows the version.
+
+## 2026-12-19 — v1.1.0: first-use tutorial
+- Guided tour (`frontend/src/components/Tour.tsx`) that opens on first launch: 11 steps that spotlight each part of the app, wait for the user where an action is needed (load an image, run a segmentation) and offer to do it for them. Skippable with a button or Esc; remembered per browser; reopened from **Tutorial** in the header.
+- Bundled real sample image `data/samples/bbbc039_u2os_hoechst_A09_s1.tif` (BBBC039, CC0) and `GET /api/samples`, `POST /api/samples/{name}` (fixed catalogue, no file paths accepted). "Try a sample image" button when no image is open.
+- Tests: `backend/tests/test_samples.py`, `frontend/src/tour.test.ts`, browser test `frontend/e2e/tour.mjs` (passes at 1440×860 and at phone width 390×844). The smoke test now starts with the tour marked done.
