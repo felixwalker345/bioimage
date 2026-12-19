@@ -6,6 +6,16 @@ A browser-based tool for detecting, segmenting and measuring cell nuclei in 2D f
 
 BioImage is a research-support and educational tool. It is not a clinically validated diagnostic system.
 
+![Segmented nuclei with Cellpose-SAM](docs/screenshots/segmentation.png)
+
+![Cell-cycle phases from DNA content, six BBBC039 images pooled](docs/screenshots/cell_cycle_batch.png)
+
+**What it does:** open a microscopy image (PNG, JPEG, TIFF, OME-TIFF), segment the nuclei (classical watershed, StarDist or Cellpose-SAM), inspect each nucleus, get size, shape and intensity measurements for every nucleus with population statistics and charts, estimate cell-cycle phases from DNA-stain intensity, batch-process many images and export CSV / annotated images. Everything runs on your own computer; images are not uploaded anywhere.
+
+**How well it works:** see [VALIDATION.md](VALIDATION.md). In short, F1 for finding nuclei on held-out BBBC039 images: classical 0.90, StarDist 0.95, Cellpose-SAM 0.96; on BBBC038 images from many labs: 0.66, 0.84, 0.89. Check the outlines on your own images.
+
+**How it works:** [docs/HOW_BIOIMAGE_WORKS.md](docs/HOW_BIOIMAGE_WORKS.md), then the notebooks in `notebooks/`.
+
 ## Documents
 
 | File | Purpose |
@@ -78,3 +88,11 @@ uv run python scripts/run_benchmark.py eval --split validation
 uv run --extra ml python scripts/run_benchmark.py eval --split test --method stardist --name test_stardist
 ```
 See VALIDATION.md for the protocol and results.
+
+## Licence
+
+BioImage's code is under the BSD 3-Clause licence (`LICENSE`). Third-party parts keep their own terms: Cellpose and StarDist code are BSD-3, but the **Cellpose-SAM model weights are for non-commercial use** (they are downloaded on first use, not included here). BBBC039 and BBBC038 are CC0; the per-nucleus tables in `validation/results/` are derived from them.
+
+## Citing the methods
+
+If you use the deep-learning methods, cite their authors: Schmidt et al. 2018 (StarDist), Pachitariu, Rariden & Stringer 2025 (Cellpose-SAM). Datasets: Ljosa, Sokolnicki & Carpenter 2012 (BBBC), Caicedo et al. 2019 (DSB 2018).

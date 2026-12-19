@@ -1,6 +1,6 @@
 # Validation
 
-_Status: Phase 6 done (2026-12-19). Classical watershed, StarDist and Cellpose-SAM benchmarked on BBBC039 (real data). Generalisation to other datasets (e.g. BBBC038 fluorescence subset) is not yet measured._
+_Status (2026-12-19): classical watershed, StarDist and Cellpose-SAM benchmarked on BBBC039 and BBBC038; cell-cycle staging and local background validated (sections below)._
 
 ## Datasets
 | Dataset | Type | Licence | Role |
