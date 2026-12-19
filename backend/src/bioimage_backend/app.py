@@ -21,7 +21,11 @@ import bioimage_engine
 from bioimage_engine.display import display_window, encode_png, to_display_uint8
 from bioimage_engine.io import ImageLoadError
 from bioimage_engine.methods import METHODS
-from bioimage_engine.overlay import labels_overlay_rgba, mask_overlay_rgba
+from bioimage_engine.overlay import (
+    flagged_overlay_rgba,
+    labels_overlay_rgba,
+    mask_overlay_rgba,
+)
 
 from .analyses import (
     AnalysisNotFound,
@@ -32,7 +36,8 @@ from .analyses import (
 from .jobs import JobNotFound, JobRequest, JobStore
 from .storage import ImageNotFound, ImageStore
 
-LAYERS = ("processed", "seed_map", "background", "landscape", "mask", "labels", "outlines")
+LAYERS = ("processed", "seed_map", "background", "landscape", "mask", "labels", "outlines",
+          "flagged")
 
 
 class CalibrationRequest(BaseModel):
@@ -171,11 +176,16 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             arrays = analyses.arrays(analysis_id)
         except AnalysisNotFound:
             raise HTTPException(404, "Analysis not found.") from None
-        source = "labels" if layer in ("labels", "outlines") else layer
+        source = "labels" if layer in ("labels", "outlines", "flagged") else layer
         if source not in arrays:
             raise HTTPException(404, f"This analysis has no '{layer}' layer.")
         if layer == "mask":
             return png_response(encode_png(mask_overlay_rgba(arrays["mask"])))
+        if layer == "flagged":
+            df = analyses.measurements(analysis_id)
+            flags = dict(zip(df["label"].astype(int), df["qc_flags"], strict=True)) \
+                if "qc_flags" in df else {}
+            return png_response(encode_png(flagged_overlay_rgba(arrays["labels"], flags)))
         if layer in ("labels", "outlines"):
             return png_response(encode_png(
                 labels_overlay_rgba(arrays["labels"], outlines_only=layer == "outlines")))
@@ -258,11 +268,26 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
     def get_job(job_id: str):
         return job_or_404(job_id)
 
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_job(job_id: str):
+        try:
+            return jobs.cancel(job_id)
+        except JobNotFound:
+            raise HTTPException(404, "Job not found") from None
+
     @app.get("/api/jobs/{job_id}/summary")
     def job_summary(job_id: str):
         job_or_404(job_id)
         df = jobs.per_image_summary(job_id)
         return {"rows": json.loads(df.to_json(orient="records"))}
+
+    @app.get("/api/jobs/{job_id}/distribution")
+    def job_distribution(job_id: str, column: str | None = None, include_border: bool = False):
+        job_or_404(job_id)
+        try:
+            return jobs.distribution(job_id, column, include_border)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
 
     @app.get("/api/jobs/{job_id}/export.csv")
     def job_csv(job_id: str):

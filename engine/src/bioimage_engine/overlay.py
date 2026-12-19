@@ -48,6 +48,36 @@ def labels_overlay_rgba(labels: np.ndarray, fill_alpha=90, edge_alpha=255,
     return out
 
 
+REVIEW_FLAG_COLORS = {  # RGB per QC flag; first matching flag wins
+    "irregular": (255, 80, 80),
+    "large": (255, 150, 40),
+    "small": (255, 220, 60),
+    "saturated": (220, 90, 255),
+}
+
+
+def flagged_overlay_rgba(labels: np.ndarray, flags: dict[int, str], fill_alpha=60,
+                         edge_alpha=255) -> np.ndarray:
+    """Outline (and lightly fill) nuclei that have a review flag, coloured by flag.
+
+    ``flags`` maps label -> ';'-separated qc_flags. 'border' alone is not shown: it marks
+    an incomplete shape, not a likely segmentation error.
+    """
+    from skimage.segmentation import find_boundaries
+
+    lut = np.zeros((int(labels.max()) + 1, 4), np.uint8)
+    for label, f in flags.items():
+        names = set(f.split(";")) if f else set()
+        for name, rgb in REVIEW_FLAG_COLORS.items():
+            if name in names and 0 < label < len(lut):
+                lut[label] = (*rgb, fill_alpha)
+                break
+    out = lut[labels]
+    edges = find_boundaries(labels, mode="inner") & (out[..., 3] > 0)
+    out[edges, 3] = edge_alpha
+    return out
+
+
 def annotated_rgb(plane: np.ndarray, labels: np.ndarray, low_percentile: float = 0.5,
                   high_percentile: float = 99.5) -> np.ndarray:
     """8-bit RGB image of the plane (percentile contrast) with coloured nucleus outlines.

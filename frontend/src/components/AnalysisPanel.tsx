@@ -45,19 +45,30 @@ interface Props {
   job: Job | null
   history: PastAnalysis[]
   onOpenAnalysis: (id: string) => void
+  onCancel: () => void
 }
 
-function RunStatus({ job, method }: { job: Job | null; method: MethodInfo }) {
+function RunStatus({ job, method, onCancel }: { job: Job | null; method: MethodInfo; onCancel: () => void }) {
   const [secs, setSecs] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setSecs((x) => x + 1), 1000)
     return () => clearInterval(t)
   }, [])
   return (
-    <Text size="xs" c="dimmed" data-testid="run-status">
-      {job?.status === 'queued' ? 'Waiting for the previous job…' : `Running ${method.title}…`} {secs} s
-      {!isClassical(method.name) && secs > 5 && ' (the first run loads the model; Cellpose-SAM takes ~15 s per image on a CPU)'}
-    </Text>
+    <Group gap="xs" wrap="nowrap" align="flex-start">
+      <Text size="xs" c="dimmed" data-testid="run-status" flex={1}>
+        {job?.cancel_requested
+          ? 'Stopping after the current step…'
+          : job?.status === 'queued'
+            ? 'Waiting for the previous job…'
+            : `Running ${method.title}…`}{' '}
+        {secs} s
+        {!isClassical(method.name) && secs > 5 && ' (the first run loads the model; Cellpose-SAM takes ~15 s per image on a CPU)'}
+      </Text>
+      <Button size="compact-xs" variant="default" onClick={onCancel} disabled={!job || job.cancel_requested} data-testid="cancel-run">
+        Cancel
+      </Button>
+    </Group>
   )
 }
 
@@ -386,7 +397,7 @@ export function AnalysisPanel(props: Props) {
         </Button>
       </Group>
 
-      {props.running && <RunStatus job={props.job} method={method} />}
+      {props.running && <RunStatus job={props.job} method={method} onCancel={props.onCancel} />}
 
       {props.error && (
         <Alert color="red" p="xs" data-testid="analysis-error">

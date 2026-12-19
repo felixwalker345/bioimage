@@ -105,8 +105,14 @@ class StarDistMethod:
 
         model = _stardist_model(params.model)
         img = normalize(plane.astype(np.float32), params.norm_low, params.norm_high)
+        # Tile large images (StarDist's own heuristic; tiles overlap, and predictions are
+        # stitched before non-maximum suppression). On a 2080 x 4176 image this gave a
+        # label image identical to untiled prediction while peak memory for the
+        # prediction fell from ~3.8 GB to ~0.35 GB (Phase 7 profiling).
+        n_tiles = model._guess_n_tiles(img) if img.size > 1024 * 1024 else None
         labels, _ = model.predict_instances(img, prob_thresh=params.prob_thresh,
-                                            nms_thresh=params.nms_thresh, verbose=False)
+                                            nms_thresh=params.nms_thresh, n_tiles=n_tiles,
+                                            verbose=False, show_tile_progress=False)
         return _finish(labels, 15)
 
 

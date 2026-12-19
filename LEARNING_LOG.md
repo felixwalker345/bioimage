@@ -111,3 +111,15 @@
 
 **Try it**
 - Load several images, run a batch with the classical method, then again with StarDist, and compare the per-image counts. Open the image where they differ most.
+
+## 2026-12-19 — Phase 7 polish: seeing differences, and measuring before optimising
+**Concepts introduced**
+- **Show the distribution, not just the mean.** The batch comparison plots every nucleus (a strip plot) with a median bar. Two images can share a median yet differ in spread or have a tail of large (possibly merged) nuclei; a bar chart of means hides that.
+- **Edge effects.** Nuclei cut by the image border look smaller and less round than they are, so they are left out of size and shape comparisons by default.
+- **Profile, then optimise.** Profiling an 8.7-megapixel image showed the time went to measurement (~40 %), file compression (~30 %) and segmentation (~25 %), not to where one might guess. Two one-line changes (faster compression settings) removed ~2.5 s; the measurement loop was left alone because it is already reasonable and rewriting it would make the code harder to follow.
+- **Tiling.** Deep-learning models can process a large image in overlapping tiles and stitch the results. For StarDist this gave identical labels with a tenth of the memory.
+
+**Try it**
+- Run a batch, open "Compare images", and switch between `area` and `solidity`. Tick "Include nuclei touching the image border" and see how the low tail of the area distribution changes.
+- Use Python's `cProfile` on `measure_nuclei` for one of the BBBC039 images and find which `regionprops` property costs most.
+

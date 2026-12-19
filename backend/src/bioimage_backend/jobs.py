@@ -46,7 +46,7 @@ class JobNotFound(KeyError):
     pass
 
 
-Status = Literal["queued", "running", "done", "failed", "interrupted"]
+Status = Literal["queued", "running", "done", "failed", "interrupted", "cancelled"]
 
 
 class JobStore:
@@ -120,11 +120,39 @@ class JobStore:
         self._pool.submit(self._run, job_id)
         return self.get(job_id)
 
+    def cancel(self, job_id: str) -> dict[str, Any]:
+        """Ask a job to stop. A queued job stops at once; a running job stops after the
+        image it is working on (a model cannot be interrupted halfway through an image).
+        Results already produced are kept."""
+        job = self.get(job_id)  # JobNotFound
+        if job["status"] in ("queued", "running"):
+            self._update(job_id, cancel_requested=True)
+        return self.get(job_id)
+
+    def _cancelled(self, job_id: str) -> bool:
+        with self._lock:
+            return bool(self._jobs[job_id].get("cancel_requested"))
+
+    def _finish_cancelled(self, job_id: str, from_item: int) -> None:
+        with self._lock:
+            job = self._jobs[job_id]
+            for item in job["items"][from_item:]:
+                if item["status"] in ("queued", "running"):
+                    item["status"] = "cancelled"
+            job.update(status="cancelled", current=None)
+            self._write(job)
+
     def _run(self, job_id: str) -> None:
         job = self.get(job_id)
+        if self._cancelled(job_id):
+            self._finish_cancelled(job_id, 0)
+            return
         self._update(job_id, status="running")
         failures = 0
         for k, item in enumerate(job["items"]):
+            if self._cancelled(job_id):
+                self._finish_cancelled(job_id, k)
+                return
             self._set_item(job_id, k, status="running")
             self._update(job_id, current=item["filename"])
             t0 = time.perf_counter()
@@ -160,6 +188,48 @@ class JobStore:
             df.insert(1, "analysis_id", item["analysis_id"])
             frames.append(df)
         return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+    # columns that are identifiers or flags, not quantities worth comparing
+    _NOT_COMPARABLE = {"label", "touches_border", "bbox_min_x", "bbox_min_y",
+                       "bbox_max_x", "bbox_max_y", "qc_flags"}
+
+    def distribution(self, job_id: str, column: str | None = None,
+                     include_border: bool = False) -> dict[str, Any]:
+        """Per-image values of one measurement, for comparing images side by side.
+
+        Border-touching nuclei are left out by default: their shapes and areas are
+        cut off by the image edge, so including them biases size and shape downwards.
+        Only columns present in every analysed image are offered, so a calibrated
+        column (area_um2) appears only when every image is calibrated.
+        """
+        from bioimage_engine.measure import column_units
+
+        frames = [(item, self.analyses.measurements(item["analysis_id"]))
+                  for item in self._done_items(job_id)]
+        if not frames:
+            return {"columns": [], "column": None, "unit": "", "images": []}
+        def numeric_everywhere(col: str) -> bool:
+            return all(col in df and pd.api.types.is_numeric_dtype(df[col]) for _, df in frames)
+
+        common = [c for c in frames[0][1].columns
+                  if c not in self._NOT_COMPARABLE and numeric_everywhere(c)]
+        units = column_units(frames[0][1])
+        if column is None:
+            column = "area_um2" if "area_um2" in common else "area"
+        if column not in common:
+            raise ValueError(f"Unknown or non-comparable column {column!r}")
+        images = []
+        for item, df in frames:
+            if not include_border and "touches_border" in df:
+                df = df[~df["touches_border"].astype(bool)]
+            vals = df[column]
+            images.append({"image": item["filename"], "image_id": item["image_id"],
+                           "analysis_id": item["analysis_id"],
+                           "labels": df["label"].astype(int).tolist(),
+                           "values": [None if pd.isna(v) else float(v) for v in vals]})
+        return {"columns": [{"name": c, "unit": units.get(c, "")} for c in common],
+                "column": column, "unit": units.get(column, ""),
+                "include_border": include_border, "images": images}
 
     def per_image_summary(self, job_id: str) -> pd.DataFrame:
         """One row per image: count, density, and median of the main features."""

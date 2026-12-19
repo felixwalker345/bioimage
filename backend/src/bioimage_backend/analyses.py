@@ -57,6 +57,21 @@ validated for this image; review the segmentation before interpreting measuremen
 """
 
 
+
+def save_arrays(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    """Write arrays as a .npz that ``np.load`` reads, using fast (level 1) deflate.
+
+    ``np.savez_compressed`` always uses level 6; on a 2080 x 4176 image that took
+    3.0 s against 1.5 s for level 1, for files 45 MB vs 47 MB (Phase 7 profiling).
+    Written to a temporary name and renamed, so a crash never leaves half a file.
+    """
+    tmp = path.with_suffix(".tmp")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1, allowZip64=True) as zf:
+        for name, arr in arrays.items():
+            with zf.open(f"{name}.npy", "w", force_zip64=True) as f:
+                np.lib.format.write_array(f, np.ascontiguousarray(arr), allow_pickle=False)
+    tmp.replace(path)
+
 class PlaneRef(BaseModel):
     channel: int = Field(0, ge=0)
     z: int = Field(0, ge=0)
@@ -133,7 +148,7 @@ class AnalysisStore:
         }
         if "background" in inter:
             arrays["background"] = inter["background"].astype(np.float32)
-        np.savez_compressed(d / "arrays.npz", **arrays)
+        save_arrays(d / "arrays.npz", arrays)
         (d / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
         self._remember(analysis_id, arrays)
         return {**manifest, "seeds": result.seeds.tolist()}
@@ -156,7 +171,7 @@ class AnalysisStore:
         manifest["id"] = analysis_id
         d = self.dir / analysis_id
         d.mkdir()
-        np.savez_compressed(d / "arrays.npz", **arrays)
+        save_arrays(d / "arrays.npz", arrays)
         (d / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
         self._remember(analysis_id, arrays)
         return analysis_id

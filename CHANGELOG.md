@@ -50,3 +50,11 @@
 - Per-nucleus QC flags (`qc_flags`: small, large, irregular, border, saturated), counts in the summary, checked against BBBC039.
 - Manual calibration entry (file value preserved); list and reopen past analyses of an image.
 - Tests: jobs, batch export, failure isolation, history, calibration, QC flags; smoke test covers batch and calibration.
+
+## 2026-12-19 — Phase 7 polish
+- Cancel running jobs (`POST /api/jobs/{id}/cancel`; Cancel buttons for single runs and batches). A job stops after the current image; remaining images are marked cancelled.
+- "Flagged" overlay layer: nuclei coloured by QC flag (irregular, large, small, saturated), legend with per-flag counts.
+- Batch comparison: `GET /api/jobs/{id}/distribution` and a "Compare images" strip plot (one point per nucleus, median bar per image, border nuclei excluded by default, click opens the image).
+- Performance (profiled on a 2080 × 4176 BBBC039 mosaic): analysis arrays saved with level-1 deflate (save 3.0 → 1.4 s, file 45 → 47 MB); PNGs encoded at level 3 (display 1.3 → 0.5 s); StarDist tiles images above 1 megapixel (identical labels, prediction memory ~3.8 → ~0.35 GB).
+- Tests: distribution endpoint, flagged layer, cancel; smoke test covers flagged overlay and comparison chart.
+

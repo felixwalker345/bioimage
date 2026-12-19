@@ -226,7 +226,7 @@ export interface SegmentationResult {
   seeds: [number, number][]
 }
 
-export type AnalysisLayer = DetectionLayer | 'landscape' | 'labels' | 'outlines'
+export type AnalysisLayer = DetectionLayer | 'landscape' | 'labels' | 'outlines' | 'flagged'
 
 export interface NucleusInfo {
   label: number
@@ -336,7 +336,7 @@ export function exportUrl(analysisId: string, kind: 'csv' | 'zip'): string {
 
 // ---------------------------------------------------------------- jobs, history, calibration (Phase 7)
 
-export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'interrupted'
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled'
 
 export interface JobItem {
   image_id: string
@@ -359,6 +359,7 @@ export interface Job {
   done: number
   current: string | null
   items: JobItem[]
+  cancel_requested?: boolean
 }
 
 export async function createJob(
@@ -389,7 +390,26 @@ export async function waitForJob(id: string, onProgress: (job: Job) => void, int
   }
 }
 
+/** Ask a job to stop; a running job stops after its current image. */
+export async function cancelJob(id: string): Promise<Job> {
+  return (await check(await fetch(`/api/jobs/${id}/cancel`, { method: 'POST' }))).json()
+}
+
 export type JobSummaryRow = Record<string, string | number | null>
+
+export interface JobDistribution {
+  columns: { name: string; unit: string }[]
+  column: string | null
+  unit: string
+  include_border: boolean
+  images: { image: string; image_id: string; analysis_id: string; labels: number[]; values: (number | null)[] }[]
+}
+
+export async function getJobDistribution(id: string, column: string | null, includeBorder: boolean): Promise<JobDistribution> {
+  const q = new URLSearchParams({ include_border: String(includeBorder) })
+  if (column) q.set('column', column)
+  return (await check(await fetch(`/api/jobs/${id}/distribution?${q}`))).json()
+}
 
 export async function getJobSummary(id: string): Promise<JobSummaryRow[]> {
   return (await (await check(await fetch(`/api/jobs/${id}/summary`))).json()).rows

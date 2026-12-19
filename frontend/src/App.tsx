@@ -32,6 +32,7 @@ import {
   type SegmentationResult,
   type Job,
   type PastAnalysis,
+  cancelJob,
   createJob,
   deleteImage,
   displayUrl,
@@ -90,7 +91,7 @@ export default function App() {
   const [nucleus, setNucleus] = useState<NucleusInfo | null>(null)
   const [measurements, setMeasurements] = useState<MeasurementTable | null>(null)
   const [baseLayer, setBaseLayer] = useState<'original' | 'processed' | 'seed_map' | 'background'>('original')
-  const [overlay, setOverlay] = useState<'labels' | 'outlines' | 'mask' | 'none'>('labels')
+  const [overlay, setOverlay] = useState<'labels' | 'outlines' | 'mask' | 'flagged' | 'none'>('labels')
   const [overlayOpacity, setOverlayOpacity] = useState(0.9)
   const [showSeeds, setShowSeeds] = useState(false)
   const [asideTab, setAsideTab] = useState<string | null>('analysis')
@@ -165,6 +166,7 @@ export default function App() {
       )
       const done = await waitForJob(created.id, setJob)
       const item = done.items[0]
+      if (done.status === 'cancelled' && item.status !== 'done') return
       if (item.status !== 'done' || !item.analysis_id) throw new Error(item.error ?? 'Analysis failed')
       const result = await getAnalysis(item.analysis_id)
       setAnalysis(result)
@@ -434,9 +436,27 @@ export default function App() {
                           { value: 'labels', label: 'Nuclei' },
                           { value: 'outlines', label: 'Outlines' },
                           { value: 'mask', label: 'Mask' },
+                          { value: 'flagged', label: 'Flagged' },
                           { value: 'none', label: 'None' },
                         ]}
                       />
+                      {overlay === 'flagged' && (
+                        <Text size="xs" data-testid="flag-legend">
+                          {(
+                            [
+                              ['irregular', 'rgb(255,80,80)'],
+                              ['large', 'rgb(255,150,40)'],
+                              ['small', 'rgb(255,220,60)'],
+                              ['saturated', 'rgb(220,90,255)'],
+                            ] as const
+                          ).map(([flag, colour]) => (
+                            <span key={flag} style={{ color: colour, marginRight: 8 }}>
+                              ■ {flag} ({analysis.results.summary.flag_counts?.[flag] ?? 0})
+                            </span>
+                          ))}
+                          <span style={{ opacity: 0.7 }}>border-touching nuclei are not highlighted</span>
+                        </Text>
+                      )}
                     </Stack>
                     <Stack gap={4}>
                       <Text size="xs">Opacity</Text>
@@ -534,6 +554,7 @@ export default function App() {
                     job={job}
                     history={history}
                     onOpenAnalysis={(id) => void openAnalysis(id)}
+                    onCancel={() => job && void cancelJob(job.id)}
                   />
                 ) : (
                   <Text size="sm" c="dimmed">

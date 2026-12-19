@@ -1,11 +1,13 @@
 import { Alert, Anchor, Button, Group, Progress, Stack, Table, Text } from '@mantine/core'
 import { useState } from 'react'
+import { BatchCompare } from './BatchCompare'
 import {
   type ImageRecord,
   type Job,
   type JobSummaryRow,
   type MethodInfo,
   type MethodParams,
+  cancelJob,
   createJob,
   getJobSummary,
   jobExportUrl,
@@ -32,6 +34,7 @@ export function BatchPanel({ images, method, params, channel, onOpen }: Props) {
   const [job, setJob] = useState<Job | null>(null)
   const [rows, setRows] = useState<JobSummaryRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [comparing, setComparing] = useState(false)
   const running = job !== null && (job.status === 'queued' || job.status === 'running')
 
   const run = async () => {
@@ -70,11 +73,23 @@ export function BatchPanel({ images, method, params, channel, onOpen }: Props) {
       <Button size="xs" variant="light" onClick={run} loading={running} disabled={!method} data-testid="run-batch">
         Analyse all images
       </Button>
+      {running && job && (
+        <Button
+          size="compact-xs"
+          variant="default"
+          disabled={job.cancel_requested}
+          onClick={() => void cancelJob(job.id)}
+          data-testid="cancel-batch"
+        >
+          {job.cancel_requested ? 'Stopping after the current image…' : 'Cancel batch'}
+        </Button>
+      )}
       {job && (
         <>
           <Progress value={(100 * job.done) / job.total} size="sm" animated={running} />
           <Text size="xs" c="dimmed" data-testid="batch-progress">
             {job.done} / {job.total} done{job.current ? ` · ${job.current}` : ''}
+            {job.status === 'cancelled' ? ' · cancelled' : ''}
             {job.status === 'done' && job.items.some((i) => i.status === 'failed')
               ? ` · ${job.items.filter((i) => i.status === 'failed').length} failed`
               : ''}
@@ -133,7 +148,11 @@ export function BatchPanel({ images, method, params, channel, onOpen }: Props) {
             <Button size="compact-xs" variant="default" component="a" href={jobExportUrl(job.id, 'zip')}>
               Batch export (.zip)
             </Button>
+            <Button size="compact-xs" variant="light" onClick={() => setComparing(true)} disabled={done.length === 0} data-testid="open-compare">
+              Compare images
+            </Button>
           </Group>
+          <BatchCompare jobId={job.id} opened={comparing} onClose={() => setComparing(false)} onOpen={onOpen} />
         </>
       )}
     </Stack>

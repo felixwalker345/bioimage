@@ -32,3 +32,16 @@ def test_annotated_rgb():
     rgb = annotated_rgb(plane, labels)
     assert rgb.shape == (30, 30, 3) and rgb.dtype == np.uint8
     assert not (rgb[5, 10, 0] == rgb[5, 10, 1] == rgb[5, 10, 2])  # coloured outline
+
+
+def test_flagged_overlay_shows_only_review_flags():
+    from bioimage_engine.overlay import REVIEW_FLAG_COLORS, flagged_overlay_rgba
+
+    lab = np.zeros((20, 30), np.int32)
+    lab[2:8, 2:8] = 1
+    lab[2:8, 12:18] = 2
+    lab[12:18, 12:18] = 3
+    out = flagged_overlay_rgba(lab, {1: "", 2: "border", 3: "irregular;border"})
+    assert out[lab == 1, 3].max() == 0 and out[lab == 2, 3].max() == 0
+    assert out[lab == 3, 3].max() == 255
+    assert tuple(out[15, 15, :3]) == REVIEW_FLAG_COLORS["irregular"]

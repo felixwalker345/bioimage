@@ -62,6 +62,29 @@ def test_batch_job_runs_all_images_and_exports_combined_table(client):
     assert client.get("/api/jobs").json()[0]["id"] == job["id"]
 
 
+def test_distribution_gives_per_image_values_without_border_nuclei(client):
+    ids = [upload_synthetic(client, s, f"img{s}.tif") for s in (1, 2)]
+    job = wait(client, client.post("/api/jobs", json={"image_ids": ids}).json()["id"])
+    d = client.get(f"/api/jobs/{job['id']}/distribution").json()
+    assert d["column"] == "area" and d["include_border"] is False
+    names = {c["name"] for c in d["columns"]}
+    assert {"area", "circularity", "solidity"} <= names and "label" not in names
+    assert "touches_border" not in names and "qc_flags" not in names
+    assert not any(n.startswith("bbox_") for n in names)
+    allrows = client.get(f"/api/jobs/{job['id']}/export.csv").text.strip().split("\n")
+    header = allrows[0].split(",")
+    border_col = header.index("touches_border")
+    n_interior = sum(line.split(",")[border_col] in ("False", "false", "0") for line in allrows[1:])
+    assert sum(len(i["values"]) for i in d["images"]) == n_interior
+    assert [i["image"] for i in d["images"]] == ["img1.tif", "img2.tif"]
+    assert all(len(i["labels"]) == len(i["values"]) for i in d["images"])
+    with_border = client.get(f"/api/jobs/{job['id']}/distribution",
+                             params={"column": "circularity", "include_border": True}).json()
+    assert sum(len(i["values"]) for i in with_border["images"]) == len(allrows) - 1
+    bad = client.get(f"/api/jobs/{job['id']}/distribution", params={"column": "label"})
+    assert bad.status_code == 422
+
+
 def test_one_failing_image_does_not_stop_the_batch(client):
     good = upload_synthetic(client, 1, "good.tif")
     # a 2-channel image: asking for channel 1 works there, but not on the 1-channel one
@@ -121,3 +144,39 @@ def test_manual_calibration_override_and_removal(client):
                       json={"pixel_size_um": 500}).status_code == 422
     r = client.put(f"/api/images/{image_id}/calibration", json={"pixel_size_um": None})
     assert r.json()["metadata"]["calibration"]["source"] == "none"
+
+
+def test_cancel_stops_batch_after_current_image_and_keeps_results(client, monkeypatch):
+    import threading
+
+    ids = [upload_synthetic(client, s, f"k{s}.tif") for s in (1, 2, 3)]
+    gate = threading.Event()
+    from bioimage_backend import jobs as jobs_mod
+
+    real = jobs_mod.AnalysisStore.run_segmentation
+
+    def slow(self, *a, **k):
+        gate.wait(5)  # hold the first image until the cancel has been requested
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(jobs_mod.AnalysisStore, "run_segmentation", slow)
+    job_id = client.post("/api/jobs", json={"image_ids": ids}).json()["id"]
+    r = client.post(f"/api/jobs/{job_id}/cancel")
+    assert r.status_code == 200 and r.json()["cancel_requested"]
+    gate.set()
+    t0 = time.time()
+    while client.get(f"/api/jobs/{job_id}").json()["status"] in ("queued", "running"):
+        assert time.time() - t0 < 30
+        time.sleep(0.05)
+    job = client.get(f"/api/jobs/{job_id}").json()
+    assert job["status"] == "cancelled"
+    statuses = [i["status"] for i in job["items"]]
+    assert statuses.count("cancelled") >= 2 and "running" not in statuses
+    assert client.post("/api/jobs/" + "0" * 32 + "/cancel").status_code == 404
+
+
+def test_flagged_layer_png(client):
+    image_id = upload_synthetic(client, 7, "f.tif")
+    job = wait(client, client.post("/api/jobs", json={"image_ids": [image_id]}).json()["id"])
+    r = client.get(f"/api/analyses/{job['items'][0]['analysis_id']}/layers/flagged.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"

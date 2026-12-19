@@ -55,10 +55,25 @@ See spec §6. Core: numpy, scipy, scikit-image, tifffile, imageio, pydantic, pan
 | GET | `/api/images/{id}/analyses` | Past segmentations of an image, newest first |
 | PUT | `/api/images/{id}/calibration` | Body `{pixel_size_um}` (null removes); user calibration, file value kept as `calibration_from_file` |
 | POST | `/api/jobs` | Body `{image_ids, plane, method, params}`; 202 at once; runs in one background worker thread |
-| GET | `/api/jobs`, `/api/jobs/{id}` | Job status: queued/running/done/failed/interrupted, progress, per-image items (analysis id, count, error) |
+| GET | `/api/jobs`, `/api/jobs/{id}` | Job status: queued/running/done/failed/interrupted/cancelled, progress, per-image items (analysis id, count, error) |
 | GET | `/api/jobs/{id}/summary` | One row per image: count, medians of key features, flagged nuclei, error |
+| POST | `/api/jobs/{id}/cancel` | Ask a queued/running job to stop; it finishes the current image, then marks the rest `cancelled` |
+| GET | `/api/jobs/{id}/distribution` | `?column=&include_border=`: per-image values of one measurement (interior nuclei by default) and the list of comparable columns |
 | GET | `/api/jobs/{id}/export.csv`, `.zip` | All nuclei of all images with an `image` column; ZIP adds per-image summary, job.json, manifests |
 
 The UI runs every analysis (single image or batch) as a job and polls for progress, so slow models never block the server's request handling. Job state is mirrored to `workspace/jobs/<id>.json`; jobs cut off by a restart are reported as `interrupted`.
 
 Segmentation runs also write `measurements.csv` to `workspace/analyses/<id>/`, store the raw plane in `arrays.npz`, and put the population summary in `manifest.results.summary`.
+
+## Performance notes (Phase 7, measured on a 2080 × 4176 image with ~2 350 nuclei, 4 CPUs)
+| Step | Time |
+|---|---|
+| Upload + first display PNG | ~0.6 s |
+| Classical segmentation | ~2.5 s |
+| StarDist prediction (tiled automatically above 1 MP) | ~5 s |
+| Measurement (`regionprops` loop, ~1.7 ms per nucleus) | ~4 s |
+| Saving arrays (level-1 deflate) | ~1.4 s |
+| Each overlay PNG | 0.2–0.5 s |
+
+Measurement time grows with the number of nuclei, segmentation with the number of pixels. Arrays stay in memory for the 6 most recent analyses.
+

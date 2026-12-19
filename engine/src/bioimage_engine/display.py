@@ -72,7 +72,9 @@ def to_display_uint8(plane: np.ndarray, window: DisplayWindow) -> np.ndarray:
     return (np.clip(scaled, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
 
 
-def encode_png(array_uint8: np.ndarray) -> bytes:
+def encode_png(array_uint8: np.ndarray, compress_level: int = 3) -> bytes:
+    """Lossless PNG. Level 3 rather than zlib's default 6: on a 2080 x 4176 display
+    image it encodes in 0.33 s instead of 1.15 s, for a file 12% larger (Phase 7)."""
     buf = io.BytesIO()
-    iio.imwrite(buf, array_uint8, extension=".png")
+    iio.imwrite(buf, array_uint8, extension=".png", compress_level=compress_level)
     return buf.getvalue()

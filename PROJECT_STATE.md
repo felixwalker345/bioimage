@@ -3,12 +3,16 @@
 _Last updated: 2026-12-19_
 
 ## Current phase
-**Phase 7 — refinement: core items complete** (background jobs, batch processing, QC flags, manual calibration, analysis history). StarDist is the default method (D6). Next: remaining Phase 7 polish or Phase 8 extensions, Felix's choice.
+**Phase 7 — refinement: complete, including the polish Felix chose on 2026-12-19** (job cancel, flagged-nuclei overlay, per-image comparison chart, large-image performance). StarDist is the default method (D6). Next: Phase 8 or a generalisation check, Felix's choice.
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG. Analyses run as background jobs with a progress indicator; a Batch section analyses all loaded images with the same settings (per-image table, combined CSV/ZIP); each nucleus carries QC flags; the pixel size can be entered by hand; past runs of an image can be reopened.
 
 The Analysis tab has a method picker: StarDist (default when the `ml` extra is installed), classical watershed, Cellpose-SAM; deep-learning methods show their model settings, and only layers the method produces are offered.
+
+Phase 7 polish (2026-12-19): running jobs can be cancelled (they stop after the current image); a "Flagged" overlay colours nuclei by QC flag with per-flag counts; "Compare images" after a batch shows every nucleus of one measurement per image as a strip plot with medians (border nuclei excluded by default; click a point to open that image); an 8.7-megapixel image (2080 × 4176, 2 358 nuclei) analyses in ~8 s classical / ~11 s StarDist, StarDist tiles large images automatically.
+
+Verified 2026-12-19 (Phase 7 polish): 121 Python tests pass (+2 slow model tests, StarDist one re-run with tiling), 7 frontend unit tests pass, browser smoke test passes including the flagged overlay and the batch comparison chart; a separate browser run with the 8.7-megapixel mosaic loaded, segmented with StarDist and showed all 2 358 table rows without page errors. Job cancel is tested in the backend only (a browser test would need a slow run).
 
 Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with BIOIMAGE_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including StarDist, manual calibration and a 2-image batch. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
 
@@ -55,10 +59,9 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 ## Known limitations / bugs
 - Only the first series of a multi-series TIFF is loaded (warned).
 - TIFF with both RGB samples and separate channels is rejected.
-- No UI yet for entering a calibration manually (engine function `with_calibration` exists).
 - Duplicate uploads of the same file are stored twice.
 - Morphological-opening background is inaccurate within ~2 radii of the image border (documented).
-- Analysis results are cleared when the plane changes; there is no list of past runs in the UI yet (they are stored on disk).
+- Analysis results are cleared when the plane changes (past runs can be reopened from the history list).
 - Phase 3 acceptance on synthetic data: F1@0.5 ≥ 0.98 and mean matched IoU ≈ 0.93, but only 93–97 % of matched nuclei (not all) reach IoU ≥ 0.8; the shortfall is touching pairs with misplaced boundaries and occasional merges.
 - `POST /api/images/{id}/detections` (Phase 2) is kept for API use; the UI now uses segmentations.
 - Shape features are unreliable for very small nuclei (radius < ~8 px; circularity can exceed 1) — documented, not flagged per nucleus yet.
@@ -70,13 +73,13 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 - Split/merge counts now use a containment rule (changed in Phase 5; the IoU ≥ 0.1 rule missed clumps).
 - Uneven illumination badly hurts the default (no background correction) setting; background subtraction fixes it (VALIDATION.md stress tests).
 - Generalisation beyond one cell line / microscope is not established.
-- Jobs run one at a time in one worker thread; a long Cellpose-SAM batch delays later single-image runs. No cancel button yet.
+- Jobs run one at a time in one worker thread; a long Cellpose-SAM batch delays later single-image runs. Cancel stops a job only between images, not inside one (a single Cellpose-SAM image still runs to the end).
 - Batch uses the current channel for every image and z = t = 0.
 - The `ml` extra is large (~8 GB in this sandbox, CUDA PyTorch wheels); `uv run` without `--extra ml` silently uninstalls it.
 - StarDist outlines are ~4 % larger than annotations, classical ~4 % smaller; Cellpose-SAM ~1 %.
-- Whole image is held in memory; very large images (> few GB) are not supported.
+- Whole image is held in memory; very large images (> few GB) are not supported. Measured cost: segmentation ~0.3 s per megapixel (classical), measurement ~1.7 ms per nucleus (the largest share on crowded images), so 10 000 nuclei take ~17 s to measure. The measurement table renders every row (no virtual scrolling); fine at ~2 400 rows, untested beyond.
 
 ## Immediate next actions
-1. Ask Felix: finish Phase 7 polish (job cancel, flagged-nuclei overlay, per-image comparison charts, performance on large images) or start Phase 8 extensions.
-2. Generalisation check on another dataset (e.g. BBBC038 fluorescence subset, excluding images in StarDist's training set).
-3. Warn when the background varies strongly across the image.
+1. Ask Felix: Phase 8 extensions (e.g. DNA-content / cell-cycle staging from integrated intensity) or a generalisation check on another dataset first (BBBC038 fluorescence subset, excluding StarDist training images).
+2. Warn when the background varies strongly across the image.
+3. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
