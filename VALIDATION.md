@@ -136,6 +136,45 @@ Cellpose-SAM was run on five conditions only (~10 min each on this CPU); "not ru
 
 **Decision (D6, Felix, 2026-12-19):** StarDist is the default method in the app; the classical method stays for teaching and transparency, and Cellpose-SAM is available when the extra accuracy is worth ~15 s per image.
 
+## Generalisation: BBBC038 (second dataset, 2026-12-19)
+**Question:** do the BBBC039 results hold on images from other labs, cell types, stains and magnifications?
+
+**Data (real, expert/crowd annotations, CC0):** BBBC038 = 2018 Data Science Bowl. Used: the stage 1 test set (annotations in `stage1_solution.csv`) and the 106 scored ("Private") stage 2 test images (`stage2_solution_final.csv`; "Ignored" rows have no real annotation). Kept only fluorescence-like images: grey (channels equal) with nuclei brighter than background (`datasets.is_fluorescence`). Result: **53 + 84 = 137 images, 4,897 nuclei**, 8-bit, 256×256 to 1024×1024, median nucleus diameter 8.5–211 px per image (BBBC039: median 28.5 px). RLE decoding was checked visually against the images.
+
+**Contamination:** StarDist `2D_versatile_fluo` was trained on a subset of the DSB stage 1 *training* set, which is not used here. Cellpose-SAM's training list includes "Cellpose Nuclei", which contains Data Science Bowl images; whether these test images are in it is not documented (Pachitariu et al. 2025 list datasets, not splits), so **Cellpose-SAM's scores may be optimistic**. No test image matched a BBBC039 image at the offsets checked (correlation < 0.31). The classical method's tuned parameters came from BBBC039 training images only.
+
+**Protocol:** settings frozen from BBBC039 (classical app defaults and BBBC039-tuned; StarDist and Cellpose-SAM defaults); same matching (IoU > 0.5) and pooling as above. `scripts/run_benchmark.py generalise --method <m> --name <n>`; results `validation/results/bbbc038_*`.
+
+| Method | F1 stage 1 test | F1 stage 2 | **F1 all 137** | Merges | Splits | s / image | (BBBC039 clean test F1) |
+|---|---|---|---|---|---|---|---|
+| Classical, app defaults | 0.572 | 0.784 | **0.659** | 361 | 173 | 0.05 | 0.891 |
+| Classical, BBBC039-tuned | 0.551 | 0.794 | **0.650** | 411 | 116 | 0.05 | 0.896 |
+| StarDist | 0.835 | 0.858 | **0.844** | 121 | 127 | 0.15 | 0.950 |
+| Cellpose-SAM | 0.859 | 0.945 | **0.891** | 91 | 75 | 9.4 | 0.956 |
+
+Paired bootstrap over images (2,000 resamples, pooled F1 difference, 95 % interval): StarDist − classical +0.186 [+0.135, +0.232], StarDist higher on 89/137 images; Cellpose-SAM − StarDist +0.047 [+0.028, +0.070], higher on 80/137; Cellpose-SAM − classical +0.233 [+0.187, +0.275].
+
+**By nucleus size** (median annotated nucleus area per image, as an equivalent diameter):
+
+| Median diameter | Images | Nuclei | Classical | StarDist | Cellpose-SAM |
+|---|---|---|---|---|---|
+| < 15 px | 27 | 1,011 | 0.668 | 0.864 | 0.880 |
+| 15–25 px | 30 | 2,426 | 0.576 | 0.826 | 0.859 |
+| 25–40 px (BBBC039-like) | 30 | 756 | 0.761 | 0.923 | 0.936 |
+| ≥ 40 px | 50 | 704 | 0.770 | 0.798 | 0.966 |
+
+![F1 by nucleus size on BBBC038](docs/figures/bbbc038_f1_by_nucleus_size.png)
+
+Per-image F1 (faint points) and pooled F1 (bars) by nucleus-size group. Classical uses the app defaults.
+
+**StarDist and scale.** Resizing each image so nuclei are ~28 px across (`predict_instances(scale=…)`) using the *annotated* size raised StarDist on the ≥ 40 px group from 0.798 to 0.911 and left the others about unchanged (all 137: 0.844 → 0.849; `validation/results/bbbc038_stardist_rescale_oracle.json`, `scripts/experiment_stardist_rescale.py`). A practical version that estimated the size from a first StarDist pass and re-ran when it exceeded 40 px did **not** help (≥ 40 px: 0.779; BBBC039 unchanged at 0.950; `stardist_rescale_auto.json`). So a user-entered expected nucleus diameter could help StarDist; automatic estimation needs more work.
+
+**Conclusions**
+- All methods are worse on BBBC038 than on BBBC039. **A benchmark on one dataset overstates accuracy on new images**; the BBBC039 numbers should not be quoted as general performance.
+- The ranking holds: Cellpose-SAM ≥ StarDist ≫ classical. The gap between the two networks widens (0.006 → 0.047), mostly on images of large nuclei, where StarDist's fixed scale hurts and Cellpose-SAM (trained to be size-invariant) does not. Contamination may flatter Cellpose-SAM.
+- The classical method's failure is dominated by merges in crowded images of small nuclei; tuning on BBBC039 did not transfer (0.659 → 0.650).
+- Stage 1 test scores are lower for every method and AP is low (0.19–0.41) even when F1 is reasonable, consistent with coarser annotations in that set; this was not investigated further.
+
 ## Do QC flags point at real errors? (Phase 7)
 Validation split, 41 images not in DSB. A predicted nucleus counts as an error if no annotated nucleus matches it at IoU > 0.5 (`qc_flags_validation_not_in_dsb.json`).
 
@@ -147,7 +186,7 @@ Validation split, 41 images not in DSB. A predicted nucleus counts as an error i
 Flags enrich for errors about 3–4×, and `irregular` most strongly. Most flags are `border`, which marks incomplete shapes rather than wrong segmentations; it is informative for shape statistics, not for finding errors. Reviewing the ~2–4 % of nuclei flagged small, large or irregular is a cheap way to catch many of the classical method's mistakes.
 
 ### Not yet established
-- Performance on other cell types, magnifications, stains or microscopes (BBBC039 is one cell line, one setup). BBBC038/DSB generalisation is planned for Phase 6.
+- Performance on other fluorescence images: now measured on BBBC038 (137 images; see above). Still untested: 16-bit images from other labs, very dense tissue sections, images with no annotations of our own.
 - Performance on histology (H&E), brightfield, or 3D data: out of scope for v1.
 - Whether the small annotated objects that are missed matter biologically.
 - Agreement of shape measurements other than area (perimeter, circularity…) with the annotations.

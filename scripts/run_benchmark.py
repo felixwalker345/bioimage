@@ -3,6 +3,7 @@
     uv run python scripts/run_benchmark.py eval --split validation [--params p.json]
     uv run python scripts/run_benchmark.py tune            # grid search on 'training'
     uv run python scripts/run_benchmark.py stress --params p.json --split validation
+    uv run python scripts/run_benchmark.py generalise --method stardist --name stardist
 
 Results go to validation/results/ as JSON (full detail, with parameters and library
 versions) and CSV (one row per image). The test split is meant to be scored once, with
@@ -23,11 +24,12 @@ import numpy as np
 from scipy import ndimage as ndi
 
 from bioimage_engine.benchmark import run_benchmark
-from bioimage_engine.datasets import load_bbbc039
+from bioimage_engine.datasets import load_bbbc038, load_bbbc039
 from bioimage_engine.provenance import library_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "benchmarks" / "BBBC039"
+DATA038 = ROOT / "data" / "benchmarks" / "BBBC038"
 OUT = ROOT / "validation" / "results"
 
 
@@ -194,6 +196,36 @@ def stress(params: dict, split: str, method: str = "classical-watershed",
         w.writerows(rows)
 
 
+def generalise(method: str, params_file: str | None, name: str) -> None:
+    """Score one method, with parameters frozen from BBBC039, on the fluorescence
+    images of the BBBC038 stage 1 test set and the scored stage 2 test images."""
+    params = load_params(params_file)
+    for part in ("stage1_test", "stage2"):
+        images = list(load_bbbc038(DATA038, part))
+        res = run_benchmark(images, method=method, params=params)
+        info = {}
+        for im in images:
+            areas = np.bincount(im.labels.ravel())[1:]
+            areas = areas[areas > 0]
+            info[im.name] = {"height": im.image.shape[0], "width": im.image.shape[1],
+                             "gt_median_area_px": float(np.median(areas))}
+        pooled = res.pooled()
+        doc = {"dataset": "BBBC038", "part": part,
+               "data_type": "real (Data Science Bowl 2018 annotations), fluorescence only",
+               "method": method, "params": res.params, "params_file": params_file,
+               "n_images": len(images), "pooled": pooled, "versions": library_versions(),
+               "date": time.strftime("%Y-%m-%d")}
+        OUT.mkdir(parents=True, exist_ok=True)
+        stem = f"bbbc038_{part}_{name}"
+        (OUT / f"{stem}.json").write_text(json.dumps(doc, indent=2))
+        rows = [{**r, **info[r["image"]]} for r in res.per_image()]
+        with open(OUT / f"{stem}_per_image.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        show(f"{part} {name}", pooled)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -210,6 +242,10 @@ def main() -> None:
     s.add_argument("--method", default="classical-watershed")
     s.add_argument("--only", nargs="*", help="condition names to run (default: all)")
     s.add_argument("--clean", action="store_true", help="only images not in DSB 2018")
+    g = sub.add_parser("generalise", help="BBBC038 fluorescence test images")
+    g.add_argument("--method", default="classical-watershed")
+    g.add_argument("--params")
+    g.add_argument("--name", required=True)
     a = ap.parse_args()
     if a.cmd == "eval":
         res = run_benchmark(load_bbbc039(DATA, a.split), method=a.method,
@@ -217,6 +253,8 @@ def main() -> None:
         name = a.name or f"{a.split}_{Path(a.params).stem if a.params else 'defaults'}"
         show(name, save(name, res, {"params_file": a.params}))
         show(name + " (not in DSB)", res.subset(clean_images(a.split)).pooled())
+    elif a.cmd == "generalise":
+        generalise(a.method, a.params, a.name)
     elif a.cmd == "tune":
         tune(a.workers)
     else:

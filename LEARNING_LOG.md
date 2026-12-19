@@ -123,3 +123,13 @@
 - Run a batch, open "Compare images", and switch between `area` and `solidity`. Tick "Include nuclei touching the image border" and see how the low tail of the area distribution changes.
 - Use Python's `cProfile` on `measure_nuclei` for one of the BBBC039 images and find which `regionprops` property costs most.
 
+## 2026-12-19 — Generalisation: one dataset is not enough
+**Concepts introduced**
+- **Domain shift.** A method tuned or validated on one kind of image (one cell line, microscope, magnification) usually does worse on others. Our classical method fell from F1 0.90 to 0.66, StarDist from 0.95 to 0.84.
+- **Scale as a hidden assumption.** Seed spacing in the classical method and the receptive field of a network both assume a nucleus size. Grouping results by nucleus size exposed this; rescaling the image is the usual fix, but it needs a good size estimate.
+- **Training-data contamination, again.** A model may have seen the test images during training; when the training list is not documented to the split level, say that the score may be optimistic.
+- **Paired comparison.** Comparing two methods on the same images (bootstrap over images) gives a tighter, fairer interval than comparing two separate averages.
+
+**Try it**
+- Notebook 05, section 6: find the size group where StarDist and Cellpose-SAM differ most, open one of those images, and look at what StarDist does to a large nucleus.
+

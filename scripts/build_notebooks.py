@@ -600,7 +600,39 @@ Accuracy is only one column. Before adopting a method, a scientist should also a
 * **Transparency:** every step of the classical method can be inspected and explained. A network's decision cannot be traced in the same way, so validation against annotations (as here) is the only way to trust it.
 * **Generalisation:** these results are for one cell line and one microscope. A pretrained model is more likely than our hand-tuned rules to cope with new images, because it has seen many kinds, but that too must be checked on each new dataset.
 
-## Questions
+"""),
+    md("""## 6. Does it hold on other images? (BBBC038)
+
+BBBC039 is one cell line on one microscope. **BBBC038** (the 2018 Data Science Bowl) has nuclei from many labs, stains and magnifications. We scored all three methods, with settings frozen from BBBC039, on its 137 annotated fluorescence test images (`scripts/run_benchmark.py generalise`). StarDist was trained on part of the Data Science Bowl *training* set, which is not used here. Cellpose-SAM's training data includes a nuclei collection that contains Data Science Bowl images; whether these test images are among them is not documented, so its scores may be optimistic.
+
+The cell below reads the saved per-image results (no deep-learning install needed) and groups images by the median size of their nuclei."""),
+    code("""import pandas as pd
+R = Path("../validation/results")
+rows = []
+for part in ("stage1_test", "stage2"):
+    for m in ("defaults", "stardist", "cellpose"):
+        t = pd.read_csv(R / f"bbbc038_{part}_{m}_per_image.csv")
+        t["method"] = m
+        rows.append(t)
+df = pd.concat(rows)
+df["diameter_px"] = 2 * np.sqrt(df["gt_median_area_px"] / np.pi)
+df["size"] = pd.cut(df["diameter_px"], [0, 15, 25, 40, 1e9], labels=["<15", "15-25", "25-40", ">=40"], right=False)
+
+def pooled_f1(g):  # sum counts over images first, then take the ratio
+    return 2 * g.tp.sum() / (2 * g.tp.sum() + g.fp.sum() + g.fn.sum())
+
+print("All 137 images:", df.groupby("method").apply(pooled_f1, include_groups=False).round(3).to_dict())
+df.groupby(["size", "method"], observed=True).apply(pooled_f1, include_groups=False).unstack().round(3)"""),
+    md("""![F1 by nucleus size](../docs/figures/bbbc038_f1_by_nucleus_size.png)
+
+What to notice:
+
+* Every method is worse than on BBBC039 (classical 0.90 → 0.66, StarDist 0.95 → 0.84, Cellpose-SAM 0.96 → 0.89). A number from one dataset is not a property of the method.
+* **Scale matters.** The classical method's minimum seed distance and StarDist's learned "typical nucleus" both assume a size. On images of large nuclei (≥ 40 px across) StarDist falls to 0.80; resizing those images so nuclei are ~28 px across raised it to 0.91 when the true size was known, but estimating the size from a first StarDist pass did not work (0.78). Cellpose-SAM was trained to be size-independent and stays at 0.97.
+* Crowded images of small nuclei (15–25 px) are hardest for everyone; the classical method merges many of them.
+
+"""),
+    md("""## Questions
 
 1. Why would scoring StarDist on all 50 test images have been unfair, and in which direction would it have biased the result?
 2. StarDist assumes star-convex objects. Draw (on paper) a nucleus shape that breaks this assumption. What would StarDist do with it?

@@ -1,0 +1,54 @@
+{
+  "dataset": "BBBC038",
+  "part": "stage2",
+  "data_type": "real (Data Science Bowl 2018 annotations), fluorescence only",
+  "method": "cellpose",
+  "params": {
+    "model": "cpsam_v2",
+    "flow_threshold": 0.4,
+    "cellprob_threshold": 0.0,
+    "min_size": 15
+  },
+  "params_file": null,
+  "n_images": 84,
+  "pooled": {
+    "n_images": 84,
+    "n_true": 1814,
+    "n_pred": 1761,
+    "precision": 0.959114139693356,
+    "recall": 0.9310915104740904,
+    "f1": 0.9448951048951049,
+    "ap": 0.656996063806567,
+    "ap_by_threshold": {
+      "0.5": 0.8955,
+      "0.55": 0.8786,
+      "0.6": 0.8543,
+      "0.65": 0.8343,
+      "0.7": 0.7956,
+      "0.75": 0.7163,
+      "0.8": 0.6362,
+      "0.85": 0.5065,
+      "0.9": 0.326,
+      "0.95": 0.1267
+    },
+    "mean_iou": 0.8764157043365363,
+    "mean_dice": 0.9310908549131869,
+    "splits": 15,
+    "merges": 22,
+    "mean_abs_count_error": 1.3452380952380953,
+    "mean_rel_count_error": 0.007253704048253489,
+    "median_image_f1": 0.9660138248847927,
+    "worst_image_f1": 0.0,
+    "mean_seconds_per_image": 10.595455470500005
+  },
+  "versions": {
+    "python": "3.13.18",
+    "bioimage-engine": "0.1.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-image": "0.26.0",
+    "tifffile": "2026.12.12",
+    "imageio": "2.38.2"
+  },
+  "date": "2026-12-19"
+}

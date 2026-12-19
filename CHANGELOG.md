@@ -58,3 +58,8 @@
 - Performance (profiled on a 2080 × 4176 BBBC039 mosaic): analysis arrays saved with level-1 deflate (save 3.0 → 1.4 s, file 45 → 47 MB); PNGs encoded at level 3 (display 1.3 → 0.5 s); StarDist tiles images above 1 megapixel (identical labels, prediction memory ~3.8 → ~0.35 GB).
 - Tests: distribution endpoint, flagged layer, cancel; smoke test covers flagged overlay and comparison chart.
 
+## 2026-12-19 — Generalisation check (BBBC038)
+- Engine: `datasets.load_bbbc038` (DSB run-length annotations, fluorescence filter), `rle_decode`, `to_gray`, `is_fluorescence`.
+- `scripts/run_benchmark.py generalise`; results for classical (defaults and tuned), StarDist and Cellpose-SAM on 137 BBBC038 fluorescence test images; nucleus-size breakdown and figure; StarDist rescaling experiments (`scripts/experiment_stardist_rescale*.py`).
+- VALIDATION.md section and notebook 05 section 6.
+
