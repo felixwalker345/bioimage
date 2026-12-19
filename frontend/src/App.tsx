@@ -267,7 +267,7 @@ export default function App() {
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
-            Phase 8 · cell cycle from DNA content
+            v1.0 · research use only
           </Text>
         </Group>
       </AppShell.Header>

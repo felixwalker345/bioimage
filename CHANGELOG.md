@@ -83,3 +83,7 @@
 - Fresh-clone check (install, tests, build, browser smoke test) passes.
 - `exercises/`: six functions for Felix to write (Otsu, IoU, F1 matching, circularity, local-background intensity, DNA peaks), with tests that skip until written; verified against reference solutions.
 - `docs/HOW_BIOIMAGE_WORKS.md`: the method on one page with self-check questions. README brought up to date.
+
+## 2026-12-19 — v1.0.0 (final)
+- Repository made public with a BSD-3 licence; README rewritten for new users with screenshots of real BBBC039 analyses.
+- Version 1.0.0 across engine, backend and frontend; the app header shows the version.

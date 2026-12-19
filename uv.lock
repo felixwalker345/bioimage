@@ -221,7 +221,7 @@ wheels = [
 
 [[package]]
 name = "bioimage-backend"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "bioimage-engine" },
@@ -242,7 +242,7 @@ requires-dist = [
 
 [[package]]
 name = "bioimage-engine"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "engine" }
 dependencies = [
     { name = "defusedxml" },
@@ -287,7 +287,7 @@ provides-extras = ["cellpose", "stardist"]
 
 [[package]]
 name = "bioimage-workspace"
-version = "0.1.0"
+version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "bioimage-backend" },

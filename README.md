@@ -6,9 +6,9 @@ A browser-based tool for detecting, segmenting and measuring cell nuclei in 2D f
 
 BioImage is a research-support and educational tool. It is not a clinically validated diagnostic system.
 
-![Segmented nuclei with Cellpose-SAM](docs/screenshots/segmentation.png)
+![A BBBC039 image (U2OS, Hoechst) segmented with StarDist: outlines, measurement charts](docs/screenshots/segmentation.png)
 
-![Cell-cycle phases from DNA content, six BBBC039 images pooled](docs/screenshots/cell_cycle_batch.png)
+![Cell-cycle phases from DNA content, twelve BBBC039 images pooled (StarDist)](docs/screenshots/cell_cycle_batch.png)
 
 **What it does:** open a microscopy image (PNG, JPEG, TIFF, OME-TIFF), segment the nuclei (classical watershed, StarDist or Cellpose-SAM), inspect each nucleus, get size, shape and intensity measurements for every nucleus with population statistics and charts, estimate cell-cycle phases from DNA-stain intensity, batch-process many images and export CSV / annotated images. Everything runs on your own computer; images are not uploaded anywhere.
 

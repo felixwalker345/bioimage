@@ -1,11 +1,11 @@
 # Project state
 
-_Last updated: 2026-12-19 (completion review)_
+_Last updated: 2026-12-19 (v1.0.0, final)_
 
 ## Current phase
-**Phase 8 — extensions: cell-cycle staging from DNA content implemented (2026-12-19).** A "Cell cycle" tab (single image) and a pooled "Cell cycle (all images)" report (batch) estimate G1 / S / G2/M fractions from integrated DNA-stain intensity with a Dean–Jett-style mixture model, with warnings when the histogram does not support staging. Validated on synthetic populations and against annotated BBBC039 nuclei (VALIDATION.md). Notebook `06_cell_cycle`.
+**Complete — version 1.0.0, finalised 2026-12-19 at Felix's request.** The repository is public (github.com/felixwalker345/bioimage, BSD-3). Phases 0–7 done; Phase 8 extensions done: cell-cycle staging from DNA content and local background correction. A completion review against the directive's definition of success is below; every criterion is met except the one only Felix can complete (understanding the methods; materials are in `notebooks/`, `exercises/` and `docs/HOW_BIOIMAGE_WORKS.md`).
 
-Before that: **Phase 7 — refinement: complete, including the polish Felix chose on 2026-12-19** (job cancel, flagged-nuclei overlay, per-image comparison chart, large-image performance). Cellpose-SAM is the default method (D7, replacing D6's StarDist). Generalisation check on BBBC038 done 2026-12-19 (Felix chose it before Phase 8): F1 classical 0.66, StarDist 0.84, Cellpose-SAM 0.89 on 137 fluorescence images; StarDist weak on large nuclei (VALIDATION.md).
+No work is in progress. Anything further is optional future work (end of this file).
 
 ## Application status
 A user can upload a PNG, JPEG, TIFF, multipage TIFF, ImageJ TIFF or OME-TIFF in the browser, view it with zoom/pan, switch channel / z / t, change display contrast, and inspect metadata including physical calibration and its source. Invalid files give clear errors. In the Analysis tab the user sets preprocessing, thresholding, seed and watershed parameters and runs the classical segmentation method. The viewer shows each nucleus as a coloured region or outline, optional seeds, and intermediate layers; clicking a nucleus outlines it. Below the viewer a results panel shows a population summary (counts, density and Clark–Evans R when calibrated, mean ± SD and median/IQR of shape and intensity features), a sortable measurement table linked to the viewer, and charts (histogram, scatter, spatial map; points select nuclei). Exports: CSV with units in headers, and a ZIP with measurements, summary, provenance manifest, label TIFF and annotated PNG. Analyses run as background jobs with a progress indicator; a Batch section analyses all loaded images with the same settings (per-image table, combined CSV/ZIP); each nucleus carries QC flags; the pixel size can be entered by hand; past runs of an image can be reopened.
@@ -107,7 +107,9 @@ Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (
 
 - Phase 8 (local background, 2026-12-19): per-nucleus ring background (`background_local`, `intensity_integrated_localbg`), `background_unevenness` in the summary with a warning above 0.25; cell-cycle staging uses it. Under a 2× illumination ramp, staging with the global background failed (G1 CV 0.25) and with the local one matched the original (G1 CV 0.10, 99 % same calls).
 
-## Immediate next actions
-1. Felix: work through `exercises/` and the self-check questions in `docs/HOW_BIOIMAGE_WORKS.md`.
-2. Next Phase 8 candidates: validate cell-cycle staging on a dataset with a direct phase marker (EdU or phospho-H3), more morphology/texture features.
-3. Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
+## Optional future work (not started)
+- Felix: work through `exercises/` and the self-check questions in `docs/HOW_BIOIMAGE_WORKS.md`.
+- Validate cell-cycle staging on a dataset with a direct phase marker (EdU or phospho-histone H3).
+- More morphology and texture features; a second marker channel.
+- Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.
+- A hosted demo (classical method fits Render's free 512 MB plan; peak ~220 MB on a sample image). Not chosen on 2026-12-19.
