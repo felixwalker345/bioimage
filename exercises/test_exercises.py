@@ -1,15 +1,15 @@
-"""Checks for exercises/my_bioimage.py. A test skips while its function is a stub."""
+"""Checks for exercises/my_karyo.py. A test skips while its function is a stub."""
 
-import my_bioimage as me
+import my_karyo as me
 import numpy as np
 import pytest
 from scipy import ndimage as ndi
 from skimage.draw import disk, ellipse
 from skimage.filters import threshold_otsu
 
-from bioimage_engine.evaluate import score_segmentation
-from bioimage_engine.measure import measure_nuclei
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_engine.evaluate import score_segmentation
+from karyo_engine.measure import measure_nuclei
+from karyo_engine.synthetic import make_nuclei_image
 
 
 def attempt(fn, *args, **kwargs):

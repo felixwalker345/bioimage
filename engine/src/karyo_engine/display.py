@@ -3,7 +3,7 @@
 Screens show 8-bit values (0-255), but microscopy images are often 12- or 16-bit and
 use only a small part of their range. To make them visible we stretch a chosen
 intensity window [low, high] onto 0-255. This changes only what you see: analysis and
-measurement always use the original data from :mod:`bioimage_engine.io`.
+measurement always use the original data from :mod:`karyo_engine.io`.
 """
 
 from __future__ import annotations

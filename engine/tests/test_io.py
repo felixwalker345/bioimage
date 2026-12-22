@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import tifffile
 
-from bioimage_engine.io import (
+from karyo_engine.io import (
     ImageLoadError,
     load_image,
     load_image_bytes,

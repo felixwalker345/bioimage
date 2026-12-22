@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from bioimage_engine.datasets import is_fluorescence, rle_decode, to_gray
+from karyo_engine.datasets import is_fluorescence, rle_decode, to_gray
 
 
 def test_rle_decode_is_column_major_and_one_based():

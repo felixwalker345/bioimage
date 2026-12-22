@@ -1,6 +1,6 @@
-"""BioImage HTTP API.
+"""Karyo HTTP API.
 
-Run with:  uv run uvicorn bioimage_backend.app:app --reload
+Run with:  uv run uvicorn karyo_backend.app:app --reload
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 from skimage import measure
 
-import bioimage_engine
-from bioimage_engine.display import display_window, encode_png, to_display_uint8
-from bioimage_engine.io import ImageLoadError
-from bioimage_engine.methods import METHODS
-from bioimage_engine.overlay import (
+import karyo_engine
+from karyo_engine.display import display_window, encode_png, to_display_uint8
+from karyo_engine.io import ImageLoadError
+from karyo_engine.methods import METHODS
+from karyo_engine.overlay import (
     flagged_overlay_rgba,
     labels_overlay_rgba,
     mask_overlay_rgba,
@@ -52,10 +52,10 @@ def png_response(png: bytes, headers: dict[str, str] | None = None) -> Response:
                     headers={"Cache-Control": "no-cache", **(headers or {})})
 
 
-DEFAULT_WORKSPACE = Path(os.environ.get("BIOIMAGE_WORKSPACE", "workspace"))
-DEFAULT_MAX_UPLOAD_MB = int(os.environ.get("BIOIMAGE_MAX_UPLOAD_MB", "200"))
+DEFAULT_WORKSPACE = Path(os.environ.get("KARYO_WORKSPACE", "workspace"))
+DEFAULT_MAX_UPLOAD_MB = int(os.environ.get("KARYO_MAX_UPLOAD_MB", "200"))
 SAMPLES_DIR = Path(os.environ.get(
-    "BIOIMAGE_SAMPLES", Path(__file__).resolve().parents[3] / "data" / "samples"))
+    "KARYO_SAMPLES", Path(__file__).resolve().parents[3] / "data" / "samples"))
 
 # Fixed catalogue: only these files can be loaded through /api/samples, so the
 # endpoint can never be used to read other files on disk.
@@ -79,7 +79,7 @@ SAMPLES = {
 
 def create_app(workspace: Path = DEFAULT_WORKSPACE,
                max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB) -> FastAPI:
-    app = FastAPI(title="BioImage API", version=bioimage_engine.__version__)
+    app = FastAPI(title="Karyo API", version=karyo_engine.__version__)
     store = ImageStore(workspace)
     analyses = AnalysisStore(workspace, store)
     jobs = JobStore(workspace, analyses)
@@ -101,7 +101,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "engine_version": bioimage_engine.__version__}
+        return {"status": "ok", "engine_version": karyo_engine.__version__}
 
     @app.post("/api/images", status_code=201)
     async def upload_image(request: Request, file: UploadFile = File(...)):
@@ -347,13 +347,13 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
     def job_csv(job_id: str):
         job_or_404(job_id)
         return Response(jobs.export_csv(job_id), media_type="text/csv", headers={
-            "Content-Disposition": f'attachment; filename="bioimage_batch_{job_id[:8]}.csv"'})
+            "Content-Disposition": f'attachment; filename="karyo_batch_{job_id[:8]}.csv"'})
 
     @app.get("/api/jobs/{job_id}/export.zip")
     def job_zip(job_id: str):
         job_or_404(job_id)
         return Response(jobs.export_zip(job_id), media_type="application/zip", headers={
-            "Content-Disposition": f'attachment; filename="bioimage_batch_{job_id[:8]}.zip"'})
+            "Content-Disposition": f'attachment; filename="karyo_batch_{job_id[:8]}.zip"'})
 
     @app.get("/api/analyses/{analysis_id}/measurements")
     def measurements(analysis_id: str):
@@ -379,7 +379,7 @@ def create_app(workspace: Path = DEFAULT_WORKSPACE,
             raise HTTPException(404, "No exportable analysis.") from None
         return Response(data, media_type="application/zip",
                         headers={"Content-Disposition":
-                                 f'attachment; filename="{stem}_bioimage.zip"'})
+                                 f'attachment; filename="{stem}_karyo.zip"'})
 
     def labels_or_404(analysis_id: str) -> np.ndarray:
         try:

@@ -165,7 +165,7 @@ def to_tczyx(data: np.ndarray, axes: str) -> np.ndarray:
             if data.shape[i] != 1:
                 raise ImageLoadError(
                     f"Unsupported image dimension '{ax}' of size {data.shape[i]}. "
-                    "BioImage supports time, channel, z, y and x."
+                    "Karyo supports time, channel, z, y and x."
                 )
             data = np.take(data, 0, axis=i)
             axes = axes[:i] + axes[i + 1 :]
@@ -361,7 +361,7 @@ def _finish(data, axes, filename, fmt, calibration, channel_names, is_rgb, warni
         channel_names = ["Red", "Green", "Blue"]
         warnings.append(
             "Colour (RGB) image. Choose the channel that contains the nuclear stain; "
-            "BioImage v1 is designed for fluorescence nuclear stains, not histology."
+            "Karyo v1 is designed for fluorescence nuclear stains, not histology."
         )
     if len(channel_names) != c:
         channel_names = [f"Channel {i}" for i in range(c)]
@@ -406,7 +406,7 @@ def load_image_bytes(buf: bytes, filename: str = "image") -> MicroscopyImage:
     if kind in ("png", "jpeg"):
         return _read_flat(buf, filename, kind)
     raise ImageLoadError(
-        "Unsupported file format. BioImage reads TIFF (including multipage, ImageJ and "
+        "Unsupported file format. Karyo reads TIFF (including multipage, ImageJ and "
         "OME-TIFF), PNG and JPEG."
     )
 

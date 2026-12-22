@@ -6,7 +6,7 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 
-from bioimage_backend.app import create_app
+from karyo_backend.app import create_app
 
 
 @pytest.fixture
@@ -98,7 +98,7 @@ def test_image_reloaded_after_restart(tmp_path):
 
 
 def synthetic_upload(client):
-    from bioimage_engine.synthetic import make_nuclei_image
+    from karyo_engine.synthetic import make_nuclei_image
 
     s = make_nuclei_image((128, 160), 8, allow_touching=False, seed=4)
     b = io.BytesIO()

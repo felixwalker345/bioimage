@@ -1,4 +1,4 @@
-// Typed client for the BioImage backend. Types mirror bioimage_engine.io.ImageMetadata.
+// Typed client for the Karyo backend. Types mirror karyo_engine.io.ImageMetadata.
 
 export interface Calibration {
   pixel_size_x: number | null

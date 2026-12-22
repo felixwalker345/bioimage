@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bioimage_engine import cellcycle as cc
+from karyo_engine import cellcycle as cc
 
 ROOT = Path(__file__).resolve().parents[1]
 DC = ROOT / "validation/results/dna_content"

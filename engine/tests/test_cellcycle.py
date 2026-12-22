@@ -4,7 +4,7 @@ These test that the code recovers what was put in; they say nothing about real c
 import numpy as np
 import pytest
 
-from bioimage_engine.cellcycle import normalise_per_image, stage, usable_mask
+from karyo_engine.cellcycle import normalise_per_image, stage, usable_mask
 
 
 def population(n, f_g1, f_s, f_g2, cv=0.06, g1=1000.0, seed=0):

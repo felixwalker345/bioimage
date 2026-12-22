@@ -19,19 +19,19 @@ code = nbformat.v4.new_code_cell
 NB01 = [
     md("""# 01 · Thresholding and seed detection
 
-**Goal:** understand how BioImage decides which pixels are "nucleus" (the *foreground*) and where each nucleus is (its *seed*), and where this can go wrong.
+**Goal:** understand how Karyo decides which pixels are "nucleus" (the *foreground*) and where each nucleus is (its *seed*), and where this can go wrong.
 
-**Data:** every image in this notebook is **synthetic**, made by `bioimage_engine.synthetic`. We use synthetic data here because we know the true answer exactly. Nothing in this notebook tells you how well the method works on real cells; that is Phase 5.
+**Data:** every image in this notebook is **synthetic**, made by `karyo_engine.synthetic`. We use synthetic data here because we know the true answer exactly. Nothing in this notebook tells you how well the method works on real cells; that is Phase 5.
 
 Concepts: intensity histogram · Otsu's method · Li and triangle thresholds · uneven illumination and background correction · distance transform · local maxima."""),
     code("""import numpy as np
 import matplotlib.pyplot as plt
 from skimage import filters
 
-from bioimage_engine.synthetic import make_nuclei_image
-from bioimage_engine.preprocess import preprocess, PreprocessParams
-from bioimage_engine.detection import detect_nuclei, DetectionParams
-from bioimage_engine.evaluate import score_detection
+from karyo_engine.synthetic import make_nuclei_image
+from karyo_engine.preprocess import preprocess, PreprocessParams
+from karyo_engine.detection import detect_nuclei, DetectionParams
+from karyo_engine.evaluate import score_detection
 
 plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})
 s = make_nuclei_image(shape=(256, 320), n_nuclei=25, seed=7)
@@ -101,7 +101,7 @@ plt.tight_layout()"""),
 
 Real microscopes rarely illuminate the field evenly. Here the same kind of image is generated with a brightness gradient across it. One global threshold cannot suit both the bright and the dim side.
 
-**Background correction** estimates the slowly varying background and subtracts it. BioImage uses the morphological **opening** with a disk larger than any nucleus: erosion (local minimum) followed by dilation (local maximum). Anything smaller than the disk, i.e. every nucleus, is removed, leaving the background."""),
+**Background correction** estimates the slowly varying background and subtracts it. Karyo uses the morphological **opening** with a disk larger than any nucleus: erosion (local minimum) followed by dilation (local maximum). Anything smaller than the disk, i.e. every nucleus, is removed, leaving the background."""),
     code("""uneven = make_nuclei_image(shape=(512, 640), n_nuclei=60, gradient=0.8, background=800, seed=1)
 results = {}
 for bg in ["none", "opening"]:
@@ -166,9 +166,9 @@ print("✓ within one bin of the brute-force answer")"""),
 NB02 = [
     md("""# 02 · Watershed segmentation and how to score it
 
-**Goal:** understand how BioImage turns seeds into one region per nucleus, and how we measure whether those regions are right.
+**Goal:** understand how Karyo turns seeds into one region per nucleus, and how we measure whether those regions are right.
 
-**Data:** all images here are **synthetic** (`bioimage_engine.synthetic`), so the true regions are known exactly. Real-data performance is measured in Phase 5.
+**Data:** all images here are **synthetic** (`karyo_engine.synthetic`), so the true regions are known exactly. Real-data performance is measured in Phase 5.
 
 Concepts: distance transform as a landscape · marker-controlled watershed · intersection over union (IoU) · matching, precision, recall, F1 · average precision over IoU thresholds · split and merge errors."""),
     code("""import numpy as np
@@ -177,12 +177,12 @@ from scipy import ndimage as ndi
 from skimage.draw import disk
 from skimage.segmentation import watershed
 
-from bioimage_engine.synthetic import make_nuclei_image
-from bioimage_engine.methods import get_method, ClassicalWatershedParams
-from bioimage_engine.segmentation import SegmentationParams
-from bioimage_engine.detection import DetectionParams
-from bioimage_engine.evaluate import iou_matrix, score_segmentation, average_precision
-from bioimage_engine.overlay import labels_overlay_rgba
+from karyo_engine.synthetic import make_nuclei_image
+from karyo_engine.methods import get_method, ClassicalWatershedParams
+from karyo_engine.segmentation import SegmentationParams
+from karyo_engine.detection import DetectionParams
+from karyo_engine.evaluate import iou_matrix, score_segmentation, average_precision
+from karyo_engine.overlay import labels_overlay_rgba
 
 plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})"""),
     md("""## 1. Two touching nuclei, one blob
@@ -290,7 +290,7 @@ print(f"✓ my_iou = {my_iou(a, b):.3f}")"""),
 NB03 = [
     md("""# 03 · Measuring nuclei: what the numbers mean
 
-**Goal:** know exactly how each measurement in BioImage's table is defined, where it is biased, and what it can and cannot tell you biologically.
+**Goal:** know exactly how each measurement in Karyo's table is defined, where it is biased, and what it can and cannot tell you biologically.
 
 **Data:** shapes drawn with known geometry, and **synthetic** nuclei images. The "cell-cycle" example in section 4 is a *simulation* constructed to illustrate an idea, not data.
 
@@ -301,14 +301,14 @@ import pandas as pd
 from skimage import measure
 from skimage.draw import disk, ellipse
 
-from bioimage_engine.measure import measure_nuclei, summarise, FEATURES
-from bioimage_engine.synthetic import make_nuclei_image
-from bioimage_engine.methods import get_method, ClassicalWatershedParams
+from karyo_engine.measure import measure_nuclei, summarise, FEATURES
+from karyo_engine.synthetic import make_nuclei_image
+from karyo_engine.methods import get_method, ClassicalWatershedParams
 
 plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})"""),
     md("""## 1. Measuring a circle on a pixel grid
 
-Area is easy: count pixels. Perimeter is not: a digital boundary is a staircase. Counting boundary pixel edges (or 4-connected steps) overestimates diagonal edges. The **Crofton** estimate instead counts how many times straight lines in several directions cross the object, using Cauchy–Crofton's formula from integral geometry (perimeter ∝ average number of crossings). BioImage uses Crofton.
+Area is easy: count pixels. Perimeter is not: a digital boundary is a staircase. Counting boundary pixel edges (or 4-connected steps) overestimates diagonal edges. The **Crofton** estimate instead counts how many times straight lines in several directions cross the object, using Cauchy–Crofton's formula from integral geometry (perimeter ∝ average number of crossings). Karyo uses Crofton.
 
 Below: discs of known radius r, measured both ways. Circularity = 4π·area/perimeter² should be 1."""),
     code("""rows = []
@@ -323,7 +323,7 @@ for r in [3, 5, 8, 12, 20, 40]:
                  "circularity (edge count)": 4 * np.pi * p.area / p.perimeter**2,
                  "circularity (Crofton)": 4 * np.pi * p.area / p.perimeter_crofton**2})
 pd.DataFrame(rows).round(3)"""),
-    md("""**Read the table:** for nuclei bigger than ~8 px radius, Crofton circularity is within ~1–2 % of 1, while the edge-count version drifts to 0.92 for large discs. For tiny objects (r ≈ 3–5 px) *every* estimate is poor and circularity can exceed 1. That is why BioImage warns that shape features are unreliable for very small objects, and why imaging at sufficient magnification matters.
+    md("""**Read the table:** for nuclei bigger than ~8 px radius, Crofton circularity is within ~1–2 % of 1, while the edge-count version drifts to 0.92 for large discs. For tiny objects (r ≈ 3–5 px) *every* estimate is poor and circularity can exceed 1. That is why Karyo warns that shape features are unreliable for very small objects, and why imaging at sufficient magnification matters.
 
 ## 2. The equivalent ellipse
 
@@ -337,10 +337,10 @@ Major/minor axis, eccentricity and orientation come from the object's **second c
 
 ## 3. Intensity: always from the raw image
 
-Denoising, background subtraction and display stretching all change pixel values. BioImage therefore measures intensity on the **original** plane, inside the segmented region.
+Denoising, background subtraction and display stretching all change pixel values. Karyo therefore measures intensity on the **original** plane, inside the segmented region.
 
 * **Mean intensity** ≈ stain concentration.
-* **Integrated intensity** (sum) ≈ total amount of stain in the nucleus. It includes the background offset, so BioImage also reports a background-subtracted version: sum − area × (median intensity outside all nuclei).
+* **Integrated intensity** (sum) ≈ total amount of stain in the nucleus. It includes the background offset, so Karyo also reports a background-subtracted version: sum − area × (median intensity outside all nuclei).
 
 For a stoichiometric DNA dye (DAPI, Hoechst), background-subtracted integrated intensity is proportional to DNA content, *provided* the detector is linear and not saturated and the illumination is even. This is how image cytometry estimates cell-cycle phase."""),
     md("""## 4. A simulated cell-cycle example
@@ -396,7 +396,7 @@ else:
 NB04 = [
     md("""# 04 · Validation: is the segmentation actually right?
 
-**Goal:** measure how well BioImage's classical method segments *real* nuclei, using expert annotations, and learn to read segmentation metrics critically.
+**Goal:** measure how well Karyo's classical method segments *real* nuclei, using expert annotations, and learn to read segmentation metrics critically.
 
 **Data:** **real** images from BBBC039 (U2OS cells, Hoechst stain, Broad Bioimage Benchmark Collection, CC0) with expert outlines of every nucleus. Download them first with `uv run python scripts/download_bbbc039.py`.
 
@@ -407,11 +407,11 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from bioimage_engine.datasets import load_bbbc039
-from bioimage_engine.methods import get_method
-from bioimage_engine.evaluate import iou_matrix, DSB_THRESHOLDS
-from bioimage_engine.benchmark import score_image, run_benchmark
-from bioimage_engine.overlay import label_colors
+from karyo_engine.datasets import load_bbbc039
+from karyo_engine.methods import get_method
+from karyo_engine.evaluate import iou_matrix, DSB_THRESHOLDS
+from karyo_engine.benchmark import score_image, run_benchmark
+from karyo_engine.overlay import label_colors
 
 plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})
 ROOT = Path("..")
@@ -429,7 +429,7 @@ pred = method.run(item.image, params).labels
 from skimage.segmentation import find_boundaries
 fig, ax = plt.subplots(1, 2, figsize=(11, 4.5))
 lo, hi = np.percentile(item.image, [1, 99.5])
-for a, lab, title in [(ax[0], item.labels, "expert annotation"), (ax[1], pred, "BioImage prediction")]:
+for a, lab, title in [(ax[0], item.labels, "expert annotation"), (ax[1], pred, "Karyo prediction")]:
     a.imshow(item.image, vmin=lo, vmax=hi)
     a.contour(find_boundaries(lab), levels=[0.5], colors="yellow", linewidths=0.5)
     a.set_title(f"{title}: {len(np.unique(lab)) - 1} nuclei"); a.axis("off")
@@ -542,9 +542,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from skimage.segmentation import find_boundaries
 
-from bioimage_engine.datasets import load_bbbc039
-from bioimage_engine.methods import get_method
-from bioimage_engine.benchmark import score_image
+from karyo_engine.datasets import load_bbbc039
+from karyo_engine.methods import get_method
+from karyo_engine.benchmark import score_image
 
 plt.rcParams.update({"figure.dpi": 110, "image.cmap": "gray"})
 ROOT = Path("..")
@@ -669,7 +669,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from bioimage_engine.cellcycle import stage, usable_mask, normalise_per_image, model_curves, PHASES
+from karyo_engine.cellcycle import stage, usable_mask, normalise_per_image, model_curves, PHASES
 
 plt.rcParams.update({"figure.dpi": 110})
 ROOT = Path("..")
@@ -768,7 +768,7 @@ pd.DataFrame(rows).set_index("source").round(3)"""),
 ## Exercises
 
 1. Generate a population with CV = 0.15. What warnings does `stage` give, and why does a wide G1 peak make staging unreliable?
-2. Make a population where 20 % of "G1" nuclei are accidentally merged in pairs (add two G1 values). How do the fractions change? Which QC flag in BioImage is meant to catch this?
+2. Make a population where 20 % of "G1" nuclei are accidentally merged in pairs (add two G1 values). How do the fractions change? Which QC flag in Karyo is meant to catch this?
 3. Skip `normalise_per_image` and stage the raw annotated values. What happens to the histogram?
 4. Why is integrated intensity used rather than mean intensity? Check it: plot both against area for the annotated nuclei.
 

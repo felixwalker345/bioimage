@@ -1,4 +1,4 @@
-# BioImage — Phase 0 specification
+# Karyo — Phase 0 specification
 
 Status: **proposal, awaiting Felix's decisions** (see section 8). Written 2026-12-18.
 
@@ -21,7 +21,7 @@ This document records the Phase 0 research, the critical review of the original 
 
 ### 2.1 Existing tools: what to learn from, what to reuse
 
-| Tool | What it is | Relevance to BioImage |
+| Tool | What it is | Relevance to Karyo |
 |---|---|---|
 | **scikit-image** (BSD-3) | Python image-processing library: filters, thresholding (Otsu, Li, local), morphology, `measure.label`, `regionprops`, `segmentation.watershed`, `feature.peak_local_max`. | **Reuse as the core of the classical engine.** Its `regionprops` gives well-defined morphology; its algorithms are readable, which suits the learning goal. |
 | **SciPy `ndimage`** (BSD-3) | Distance transforms, labelling, filters. | **Reuse.** Euclidean distance transform for splitting touching nuclei. |
@@ -134,7 +134,7 @@ How hands-on Felix wants to be is decision D3.
 │  - parameter panel        │                                              │ Python calls
 │  - results table, charts  │                                              ▼
 │    (Plotly)               │                               ┌──────────────────────────────┐
-└─────────────────────────┘                               │ bioimage_engine (pure Python)  │
+└─────────────────────────┘                               │ karyo_engine (pure Python)  │
                                                           │  io → preprocess → methods →   │
   Notebooks / CLI / benchmark scripts  ─────────────────▶ │  measure → qc → evaluate       │
                                                           └──────────────────────────────┘
@@ -143,7 +143,7 @@ How hands-on Felix wants to be is decision D3.
                                                           manifest.json, overlay.png)
 ```
 
-### 4.1 Engine package `bioimage_engine` (the scientific core)
+### 4.1 Engine package `karyo_engine` (the scientific core)
 
 | Module | Responsibility | Key types |
 |---|---|---|
@@ -214,7 +214,7 @@ bioimage/
   README.md  PROJECT_STATE.md  ARCHITECTURE.md  SCIENTIFIC_METHODS.md
   VALIDATION.md  LEARNING_LOG.md  CHANGELOG.md
   docs/PHASE0_SPECIFICATION.md
-  engine/        Python package bioimage_engine + tests
+  engine/        Python package karyo_engine + tests
   backend/       FastAPI app + tests
   frontend/      React + TS app
   notebooks/     learning notebooks

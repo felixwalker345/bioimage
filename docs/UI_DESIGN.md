@@ -1,4 +1,4 @@
-# BioImage interface design
+# Karyo interface design
 
 The aim is an interface that works like a well-made Mac app: the image is the
 centre of attention, the next step is always obvious, and every control lives in

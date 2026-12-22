@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from bioimage_engine.datasets import load_bbbc039
-from bioimage_engine.measure import measure_nuclei
-from bioimage_engine.methods import get_method
+from karyo_engine.datasets import load_bbbc039
+from karyo_engine.measure import measure_nuclei
+from karyo_engine.methods import get_method
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "validation/results/dna_content"

@@ -54,7 +54,7 @@ for (let i = 0; i < 6; i++) await advance() // outlines, results, table, cell cy
 check((await next.textContent()) === 'Finish', 'last step offers Finish')
 await next.click()
 await card.waitFor({ state: 'detached' })
-check(await page.evaluate(() => localStorage.getItem('bioimage.tour.v1.done')) === '1', 'finishing is remembered')
+check(await page.evaluate(() => localStorage.getItem('karyo.tour.v1.done')) === '1', 'finishing is remembered')
 await page.reload()
 await page.getByTestId('help-menu').waitFor()
 await page.waitForTimeout(800)

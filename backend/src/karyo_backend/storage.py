@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from bioimage_engine.io import (
+from karyo_engine.io import (
     MicroscopyImage,
     load_image_bytes,
     safe_filename,

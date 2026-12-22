@@ -24,7 +24,7 @@
 
 **Try it**
 - Open `data/samples/synthetic_nuclei_2ch.ome.tif`, switch between the three contrast modes and note the value range in the metadata panel.
-- Read `engine/src/bioimage_engine/io.py`, function `_imagej_calibration`: why is the pixel size `den / num`?
+- Read `engine/src/karyo_engine/io.py`, function `_imagej_calibration`: why is the pixel size `den / num`?
 
 ## 2026-12-18 — Phase 2: finding nuclei
 **Notebook:** `notebooks/01_thresholding_and_seeds.ipynb` (with 4 exercises; exercise 1 is to vectorise Otsu's method yourself).

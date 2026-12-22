@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
-_PACKAGES = ["bioimage-engine", "numpy", "scipy", "scikit-image", "tifffile", "imageio"]
+_PACKAGES = ["karyo-engine", "numpy", "scipy", "scikit-image", "tifffile", "imageio"]
 
 
 def library_versions() -> dict[str, str]:

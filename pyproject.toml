@@ -1,19 +1,19 @@
 [project]
-name = "bioimage-workspace"
-version = "1.2.0"
+name = "karyo-workspace"
+version = "1.3.0"
 requires-python = ">=3.11"
-dependencies = ["bioimage-engine", "bioimage-backend"]
+dependencies = ["karyo-engine", "karyo-backend"]
 
 [project.optional-dependencies]
 # Optional deep-learning methods: uv sync --extra ml
-ml = ["bioimage-engine[cellpose,stardist]"]
+ml = ["karyo-engine[cellpose,stardist]"]
 
 [tool.uv.workspace]
 members = ["engine", "backend"]
 
 [tool.uv.sources]
-bioimage-engine = { workspace = true }
-bioimage-backend = { workspace = true }
+karyo-engine = { workspace = true }
+karyo-backend = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.8", "httpx>=0.27"]
@@ -40,4 +40,4 @@ testpaths = ["engine/tests", "backend/tests"]
 extend-immutable-calls = ["fastapi.File", "fastapi.Query"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["bioimage_engine", "bioimage_backend"]
+known-first-party = ["karyo_engine", "karyo_backend"]

@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 from csbdeep.utils import normalize
 
-from bioimage_engine.datasets import load_bbbc038, load_bbbc039
-from bioimage_engine.dl_methods import _stardist_model
-from bioimage_engine.evaluate import score_segmentation
+from karyo_engine.datasets import load_bbbc038, load_bbbc039
+from karyo_engine.dl_methods import _stardist_model
+from karyo_engine.evaluate import score_segmentation
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/benchmarks"

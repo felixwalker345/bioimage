@@ -82,7 +82,7 @@
 ## 2026-12-19 — Completion review
 - Fresh-clone check (install, tests, build, browser smoke test) passes.
 - `exercises/`: six functions for Felix to write (Otsu, IoU, F1 matching, circularity, local-background intensity, DNA peaks), with tests that skip until written; verified against reference solutions.
-- `docs/HOW_BIOIMAGE_WORKS.md`: the method on one page with self-check questions. README brought up to date.
+- `docs/HOW_KARYO_WORKS.md`: the method on one page with self-check questions. README brought up to date.
 
 ## 2026-12-19 — v1.0.0 (final)
 - Repository made public with a BSD-3 licence; README rewritten for new users with screenshots of real BBBC039 analyses.
@@ -99,3 +99,10 @@
 - Phone (≤ 760 px): one pane at a time with a bottom tab bar. Tablet (≤ 1100 px): the library slides over the canvas.
 - Visuals: system font, follows the system light/dark setting, one accent colour, readable column names in the table, a review count that leaves out nuclei at the edge (shown separately).
 - Tests: smoke test and tutorial test rewritten for the new layout; the tutorial now has 12 steps and is reopened from the ? menu.
+
+## 2026-12-20 — v1.3.0: renamed to Karyo
+- The project is now called **Karyo** (from Greek *karyon*, "nucleus"). Felix chose the name.
+- Python packages renamed: `bioimage_engine` → `karyo_engine`, `bioimage_backend` → `karyo_backend` (distributions `karyo-engine`, `karyo-backend`, workspace `karyo-workspace`); frontend package `karyo-frontend`.
+- Environment variables renamed: `BIOIMAGE_WORKSPACE`, `BIOIMAGE_SAMPLES`, `BIOIMAGE_MAX_UPLOAD_MB`, `BIOIMAGE_ML_TESTS` → `KARYO_*`.
+- `exercises/my_bioimage.py` → `exercises/my_karyo.py`; `docs/HOW_BIOIMAGE_WORKS.md` → `docs/HOW_KARYO_WORKS.md`. Export file names now use `karyo`.
+- Unchanged on purpose: the GitHub repository URL, and `validation/results/`, whose provenance records name the engine that actually produced them.

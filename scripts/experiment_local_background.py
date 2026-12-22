@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from bioimage_engine import cellcycle as cc
-from bioimage_engine.datasets import load_bbbc039
-from bioimage_engine.measure import measure_nuclei, summarise
+from karyo_engine import cellcycle as cc
+from karyo_engine.datasets import load_bbbc039
+from karyo_engine.measure import measure_nuclei, summarise
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "validation/results/cellcycle"

@@ -49,7 +49,7 @@ def f1_at_iou(pred: np.ndarray, truth: np.ndarray, threshold: float = 0.5) -> fl
 def circularity(area: float, perimeter: float) -> float:
     """4 * pi * area / perimeter**2: 1 for a circle, smaller for anything else.
 
-    (BioImage computes the perimeter with the Crofton formula, which is why its values
+    (Karyo computes the perimeter with the Crofton formula, which is why its values
     are close to 1 for digital discs; here you only need the formula.)
     """
     raise NotImplementedError
