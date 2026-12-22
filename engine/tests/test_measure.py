@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from skimage.draw import disk, ellipse
 
-from bioimage_engine.io import Calibration
-from bioimage_engine.measure import FEATURES, column_units, measure_nuclei, summarise
+from karyo_engine.io import Calibration
+from karyo_engine.measure import FEATURES, column_units, measure_nuclei, summarise
 
 
 def one(shape_fn, size=(200, 200), value=100.0, background=10.0, dtype=np.float64):
@@ -131,8 +131,8 @@ def test_clark_evans_regular_grid_above_one():
 
 def test_every_segmented_nucleus_has_a_record():
     """Phase 4 acceptance: one measurement row per label."""
-    from bioimage_engine.methods import ClassicalWatershedParams, get_method
-    from bioimage_engine.synthetic import make_nuclei_image
+    from karyo_engine.methods import ClassicalWatershedParams, get_method
+    from karyo_engine.synthetic import make_nuclei_image
 
     s = make_nuclei_image((256, 320), 25, seed=5)
     r = get_method("classical-watershed").run(s.image, ClassicalWatershedParams())
@@ -142,7 +142,7 @@ def test_every_segmented_nucleus_has_a_record():
 
 
 def test_qc_flags_mark_small_large_irregular_and_border():
-    from bioimage_engine.measure import qc_flags
+    from karyo_engine.measure import qc_flags
 
     lab = np.zeros((120, 200), np.int32)
     k = 1
@@ -169,7 +169,7 @@ def test_local_background_follows_an_additive_ramp():
     # flat discs of known total signal on a background that rises left to right
     from skimage.draw import disk
 
-    from bioimage_engine.measure import background_unevenness, local_background
+    from karyo_engine.measure import background_unevenness, local_background
 
     h, w = 120, 400
     ramp = np.linspace(100, 500, w)[None, :].repeat(h, 0)
@@ -187,7 +187,7 @@ def test_local_background_follows_an_additive_ramp():
 
 
 def test_local_background_falls_back_when_crowded():
-    from bioimage_engine.measure import local_background
+    from karyo_engine.measure import local_background
 
     labels = np.ones((30, 30), np.int32)  # one nucleus filling the image: no free ring
     assert local_background(np.zeros((30, 30)), labels, global_bg=7.0) == {1: 7.0}

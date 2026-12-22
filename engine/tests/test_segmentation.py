@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 from skimage.draw import disk
 
-from bioimage_engine.detection import DetectionParams
-from bioimage_engine.evaluate import average_precision, iou_matrix, score_segmentation
-from bioimage_engine.methods import METHODS, ClassicalWatershedParams, get_method
-from bioimage_engine.segmentation import SegmentationParams, border_labels
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_engine.detection import DetectionParams
+from karyo_engine.evaluate import average_precision, iou_matrix, score_segmentation
+from karyo_engine.methods import METHODS, ClassicalWatershedParams, get_method
+from karyo_engine.segmentation import SegmentationParams, border_labels
+from karyo_engine.synthetic import make_nuclei_image
 
 
 def touching_pair(gap_dim=False):

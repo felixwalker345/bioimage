@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from bioimage_backend.app import create_app
+from karyo_backend.app import create_app
 
 
 def test_samples_listed_and_loadable(tmp_path):

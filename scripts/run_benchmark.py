@@ -23,9 +23,9 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage as ndi
 
-from bioimage_engine.benchmark import run_benchmark
-from bioimage_engine.datasets import load_bbbc038, load_bbbc039
-from bioimage_engine.provenance import library_versions
+from karyo_engine.benchmark import run_benchmark
+from karyo_engine.datasets import load_bbbc038, load_bbbc039
+from karyo_engine.provenance import library_versions
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "benchmarks" / "BBBC039"

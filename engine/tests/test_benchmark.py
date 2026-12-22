@@ -1,9 +1,9 @@
 import numpy as np
 
-from bioimage_engine.benchmark import run_benchmark, score_image
-from bioimage_engine.datasets import AnnotatedImage, decode_colour_mask
-from bioimage_engine.evaluate import average_precision, score_segmentation
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_engine.benchmark import run_benchmark, score_image
+from karyo_engine.datasets import AnnotatedImage, decode_colour_mask
+from karyo_engine.evaluate import average_precision, score_segmentation
+from karyo_engine.synthetic import make_nuclei_image
 
 
 def test_decode_colour_mask_separates_touching_and_same_colour_objects():

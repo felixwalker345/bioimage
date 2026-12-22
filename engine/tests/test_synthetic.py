@@ -1,6 +1,6 @@
 import numpy as np
 
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_engine.synthetic import make_nuclei_image
 
 
 def test_synthetic_is_reproducible_and_labelled():

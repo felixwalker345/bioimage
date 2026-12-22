@@ -58,7 +58,7 @@ Output contract for every method: int32 label image, 0 = background, 1..N = nucl
 5. Post-processing: size filter; border-touching objects flagged, not silently removed.
 
 ## Measurements (implemented, Phase 4)
-Implemented in `engine/src/bioimage_engine/measure.py`; the `FEATURES` dictionary there is the authoritative list of definitions and units (also shown as table-header tooltips in the app).
+Implemented in `engine/src/karyo_engine/measure.py`; the `FEATURES` dictionary there is the authoritative list of definitions and units (also shown as table-header tooltips in the app).
 
 - **Area:** pixel count. **Perimeter:** Crofton estimate (scikit-image `perimeter_crofton`, 4 directions). Validated on digital discs: area within 2 % and perimeter within 2 % of the continuous values for radius ≥ 12 px.
 - **Equivalent-ellipse features** from second central moments: major/minor axis length, orientation, eccentricity √(1−(b/a)²); aspect ratio = major/minor. Validated on ellipses to within 2–3 %.
@@ -90,7 +90,7 @@ Both are used with their published weights and default thresholds; nothing is tr
 - Both return a label image, so measurement, QC, overlays and export are identical across methods. They produce no seeds or intermediate layers; object centroids are reported as seeds.
 
 ## Cell-cycle staging from DNA content (implemented, Phase 8)
-Module `bioimage_engine.cellcycle`; principle as in DNA-content flow cytometry (Krishan 1975; Darzynkiewicz 2010) applied to images (Roukos et al. 2015).
+Module `karyo_engine.cellcycle`; principle as in DNA-content flow cytometry (Krishan 1975; Darzynkiewicz 2010) applied to images (Roukos et al. 2015).
 - **Quantity:** `intensity_integrated_localbg` = sum over the nucleus of (pixel − local background), where the local background is the median of a ring 2–8 px outside the nucleus, excluding pixels within 2 px of any nucleus (global median if < 20 ring pixels). Before 2026-12-19 the global median (`intensity_integrated_bgsub`) was used; old analyses still fall back to it. Proportional to DNA content only if the stain is stoichiometric, illumination even and pixels unsaturated.
 - **Nuclei used:** interior (not touching the border) and without QC flags. Fewer than 200 → warning.
 - **G1 peak:** maximum of a Gaussian KDE (bandwidth 0.06 × SD). Values are first divided by their median. If another peak at least 25 % as tall as the tallest lies at 0.4–0.6 × its position, that one is G1 (protects against G2-arrested populations). G2/M is searched at 1.6–2.4 × G1. G1 SD is taken from the left half-width at half maximum (S-phase cells do not reach the left flank).

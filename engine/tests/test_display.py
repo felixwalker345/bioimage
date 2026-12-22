@@ -2,7 +2,7 @@ import imageio.v3 as iio
 import numpy as np
 import pytest
 
-from bioimage_engine.display import display_window, encode_png, to_display_uint8
+from karyo_engine.display import display_window, encode_png, to_display_uint8
 
 
 def test_full_range_maps_min_to_0_and_max_to_255():

@@ -1,8 +1,8 @@
 """Segmentation methods behind one interface, and a registry of them.
 
 Every method takes one 2D plane (original values) and a parameter model, and returns a
-:class:`~bioimage_engine.segmentation.SegmentationResult` whose ``labels`` image is the
-only thing the rest of BioImage relies on. A deep-learning method (Cellpose, StarDist)
+:class:`~karyo_engine.segmentation.SegmentationResult` whose ``labels`` image is the
+only thing the rest of Karyo relies on. A deep-learning method (Cellpose, StarDist)
 can therefore be added later as another entry in ``METHODS`` without changing the API
 or the user interface.
 """

@@ -56,7 +56,7 @@ class JobStore:
         self.analyses = analyses
         self._jobs: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="bioimage-job")
+        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="karyo-job")
         for f in self.dir.glob("*.json"):
             job = json.loads(f.read_text())
             if job["status"] in ("queued", "running"):
@@ -89,7 +89,7 @@ class JobStore:
     # ------------------------------------------------------------------ running
     def submit(self, req: JobRequest) -> dict[str, Any]:
         """Validate cheaply up front (images exist, method and params valid), then queue."""
-        from bioimage_engine.methods import get_method
+        from karyo_engine.methods import get_method
 
         method = get_method(req.method)  # ValueError -> 422
         method.Params.model_validate(req.params)  # ValidationError -> 422
@@ -207,7 +207,7 @@ class JobStore:
         Only columns present in every analysed image are offered, so a calibrated
         column (area_um2) appears only when every image is calibrated.
         """
-        from bioimage_engine.measure import column_units
+        from karyo_engine.measure import column_units
 
         frames = [(item, self.analyses.measurements(item["analysis_id"]))
                   for item in self._done_items(job_id)]
@@ -277,7 +277,7 @@ class JobStore:
         return buf.getvalue()
 
 
-BATCH_README = """BioImage batch export
+BATCH_README = """Karyo batch export
 
 all_measurements.csv   One row per nucleus from every successfully analysed image; the
                        'image' column names the source file. Units are in the headers.

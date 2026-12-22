@@ -1,7 +1,7 @@
 # Exercises: write the core methods yourself
 
-Six small functions, each one an idea BioImage is built on. Every function in
-`my_bioimage.py` starts as a stub that raises `NotImplementedError`. Replace the body,
+Six small functions, each one an idea Karyo is built on. Every function in
+`my_karyo.py` starts as a stub that raises `NotImplementedError`. Replace the body,
 then run the tests:
 
 ```bash
@@ -9,7 +9,7 @@ uv run pytest exercises -v
 ```
 
 A test **skips** while its function is still a stub, **fails** if your answer disagrees
-with BioImage's own implementation, and **passes** when it agrees. Use NumPy (and SciPy
+with Karyo's own implementation, and **passes** when it agrees. Use NumPy (and SciPy
 where the docstring says so); do not call scikit-image for the thing you are writing.
 
 | # | Function | Concept | Notebook | Engine code to compare with afterwards |

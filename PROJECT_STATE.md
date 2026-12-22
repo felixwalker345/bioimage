@@ -1,9 +1,9 @@
 # Project state
 
-_Last updated: 2026-12-19 (v1.2.0)_
+_Last updated: 2026-12-20 (v1.3.0)_
 
 ## Current phase
-**Complete — version 1.0.0, finalised 2026-12-19 at Felix's request.** The repository is public (github.com/felixwalker345/bioimage, BSD-3). Phases 0–7 done; Phase 8 extensions done: cell-cycle staging from DNA content and local background correction. A completion review against the directive's definition of success is below; every criterion is met except the one only Felix can complete (understanding the methods; materials are in `notebooks/`, `exercises/` and `docs/HOW_BIOIMAGE_WORKS.md`).
+**Complete — version 1.0.0, finalised 2026-12-19 at Felix's request.** The repository is public (github.com/felixwalker345/bioimage, BSD-3). Phases 0–7 done; Phase 8 extensions done: cell-cycle staging from DNA content and local background correction. A completion review against the directive's definition of success is below; every criterion is met except the one only Felix can complete (understanding the methods; materials are in `notebooks/`, `exercises/` and `docs/HOW_KARYO_WORKS.md`).
 
 v1.1.0 added a first-use tutorial and v1.2.0 redesigned the interface (layout, workflow and visuals; phone and tablet layouts), both at Felix's request; see CHANGELOG and `docs/UI_DESIGN.md`. No other work is in progress. Anything further is optional future work (end of this file).
 
@@ -16,13 +16,13 @@ Phase 7 polish (2026-12-19): running jobs can be cancelled (they stop after the 
 
 Verified 2026-12-19 (Phase 7 polish): 121 Python tests pass (+2 slow model tests, StarDist one re-run with tiling), 7 frontend unit tests pass, browser smoke test passes including the flagged overlay and the batch comparison chart; a separate browser run with the 8.7-megapixel mosaic loaded, segmented with StarDist and showed all 2 358 table rows without page errors. Job cancel is tested in the backend only (a browser test would need a slow run).
 
-Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with BIOIMAGE_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including StarDist, manual calibration and a 2-image batch. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
+Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with KARYO_ML_TESTS=1), 7 frontend unit tests pass, browser smoke test passes including StarDist, manual calibration and a 2-image batch. Earlier, 2026-12-18: 104 Python tests pass, 7 frontend unit tests pass, browser smoke test passes against live servers (segmentation → summary → table → linked selection → charts → CSV/ZIP export), notebooks 01–03 execute.
 
 ## Completed
 - Phase 0: research, critical review, architecture (`docs/PHASE0_SPECIFICATION.md`).
-- `bioimage_engine.io`: format detection by content; TCZYX normalisation; OME and ImageJ calibration with unit conversion and plausibility check; generic TIFF dpi deliberately ignored; unlabelled TIFF pages treated as z with a warning; RGB/alpha handling; JPEG lossy warning; XML parsed with defusedxml.
-- `bioimage_engine.display`: percentile / min–max / dtype-range contrast windows, 8-bit display rendering separate from analysis data.
-- `bioimage_engine.synthetic`: synthetic nuclei images with exact ground truth; sample files in `data/samples/` (all synthetic).
+- `karyo_engine.io`: format detection by content; TCZYX normalisation; OME and ImageJ calibration with unit conversion and plausibility check; generic TIFF dpi deliberately ignored; unlabelled TIFF pages treated as z with a warning; RGB/alpha handling; JPEG lossy warning; XML parsed with defusedxml.
+- `karyo_engine.display`: percentile / min–max / dtype-range contrast windows, 8-bit display rendering separate from analysis data.
+- `karyo_engine.synthetic`: synthetic nuclei images with exact ground truth; sample files in `data/samples/` (all synthetic).
 - Backend (FastAPI): upload with size limit and validation, list, metadata, delete, display PNG with window headers; storage keeps original bytes + SHA-256.
 - Phase 2 engine: `preprocess` (opening background subtraction, Gaussian/median), `detection` (threshold, clean-up, distance/intensity seeds, QC warnings), `evaluate.score_detection`, `provenance`, `overlay`.
 - Phase 2 backend: `POST /api/images/{id}/detections`, `GET /api/detections/{id}`, layer PNGs, `GET /api/detection-params` (defaults + schema descriptions). Runs stored in `workspace/analyses/<id>/` (manifest.json + arrays.npz).
@@ -44,6 +44,7 @@ Verified 2026-12-19 (Phase 7): 117 Python tests pass (+2 slow model tests with B
 
 - v1.1.0 (2026-12-19): first-use guided tutorial with a bundled real sample image (see CHANGELOG).
 - v1.2.0 (2026-12-19): interface redesign (`docs/UI_DESIGN.md`): toolbar, image library, black canvas, inspector with Analyse / Results / Info, data drawer, phone and tablet layouts, light and dark. Verified: smoke test and tutorial test pass (tutorial at 1440×860 and 390×844), 133 Python tests, 8 frontend unit tests.
+- v1.3.0 (2026-12-20): project renamed from BioImage to Karyo (Felix's choice). Python packages are now `karyo_engine` / `karyo_backend`, environment variables `KARYO_*`. The GitHub repository is still `felixwalker345/bioimage`. Files in `validation/results/` keep the old `bioimage_engine` name because they record what produced them.
 
 Note: the "Application status" paragraphs above describe features in the pre-1.2 layout; the features are unchanged, but their places in the UI are as described in `docs/UI_DESIGN.md`.
 
@@ -62,7 +63,7 @@ Checked from a fresh clone of GitHub `main` (no deep-learning extra): `uv sync`,
 | Tested against reference data | Met | BBBC039 (tuned on train, test once), BBBC038 generalisation |
 | Performance limitations documented | Met | VALIDATION.md, Known limitations below |
 | Architecture understandable | Met | ARCHITECTURE.md; engine independent of web app |
-| User understands the principal methods | **Not verifiable by me** | Notebooks 01–06, `docs/HOW_BIOIMAGE_WORKS.md` (with self-check questions) and `exercises/` (six functions to write, checked by tests) are in place. Only Felix can do this part. |
+| User understands the principal methods | **Not verifiable by me** | Notebooks 01–06, `docs/HOW_KARYO_WORKS.md` (with self-check questions) and `exercises/` (six functions to write, checked by tests) are in place. Only Felix can do this part. |
 
 Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (D3) had never been written; they now exist in `exercises/`. The README was also out of date (it still said Phase 1).
 
@@ -114,7 +115,7 @@ Gap found and fixed in this review: the hands-on exercises promised in Phase 0 (
 - Phase 8 (local background, 2026-12-19): per-nucleus ring background (`background_local`, `intensity_integrated_localbg`), `background_unevenness` in the summary with a warning above 0.25; cell-cycle staging uses it. Under a 2× illumination ramp, staging with the global background failed (G1 CV 0.25) and with the local one matched the original (G1 CV 0.10, 99 % same calls).
 
 ## Optional future work (not started)
-- Felix: work through `exercises/` and the self-check questions in `docs/HOW_BIOIMAGE_WORKS.md`.
+- Felix: work through `exercises/` and the self-check questions in `docs/HOW_KARYO_WORKS.md`.
 - Validate cell-cycle staging on a dataset with a direct phase marker (EdU or phospho-histone H3).
 - More morphology and texture features; a second marker channel.
 - Virtual scrolling for the measurement table if images with > 5 000 nuclei become common.

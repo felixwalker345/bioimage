@@ -1,12 +1,12 @@
-# How BioImage works, on one page
+# How Karyo works, on one page
 
-A short guide to the whole method, for explaining BioImage to someone else. Details are in
+A short guide to the whole method, for explaining Karyo to someone else. Details are in
 SCIENTIFIC_METHODS.md, numbers in VALIDATION.md and hands-on practice in `notebooks/` and
 `exercises/`.
 
 ## The four stages
 
-BioImage keeps four questions apart, because a good answer to one does not guarantee the next.
+Karyo keeps four questions apart, because a good answer to one does not guarantee the next.
 
 1. **Detection: where are the nuclei?** One point per nucleus.
 2. **Segmentation: which pixels belong to each nucleus?** A *label image*: 0 for background, 1..N for nuclei.
@@ -33,7 +33,7 @@ All three return the same kind of label image, so everything after segmentation 
 
 ## Stage 4: cell-cycle phase from DNA content (notebook 06)
 
-A DNA stain's integrated intensity is roughly proportional to DNA content. G1 cells have 2N, G2/M cells 4N, and S-phase cells lie in between. BioImage fits a model to the histogram: a G1 peak, a G2/M peak at about twice its position, and a flat S band between them (in the style of Dean & Jett 1974). The weights of the three parts are the phase fractions. Using a model rather than fixed cut-offs matters: cut-offs under-counted S by up to 33 points on synthetic data. Warnings appear when the histogram does not support staging. G2 and M cannot be told apart, and two merged G1 nuclei look like one G2/M nucleus.
+A DNA stain's integrated intensity is roughly proportional to DNA content. G1 cells have 2N, G2/M cells 4N, and S-phase cells lie in between. Karyo fits a model to the histogram: a G1 peak, a G2/M peak at about twice its position, and a flat S band between them (in the style of Dean & Jett 1974). The weights of the three parts are the phase fractions. Using a model rather than fixed cut-offs matters: cut-offs under-counted S by up to 33 points on synthetic data. Warnings appear when the histogram does not support staging. G2 and M cannot be told apart, and two merged G1 nuclei look like one G2/M nucleus.
 
 ## How we know how well it works (notebooks 04–05, VALIDATION.md)
 
@@ -52,7 +52,7 @@ A DNA stain's integrated intensity is roughly proportional to DNA content. G1 ce
 
 ## Check yourself
 
-You understand the core of BioImage if you can answer these without looking:
+You understand the core of Karyo if you can answer these without looking:
 
 1. Why does a single global threshold miss dim nuclei, and which preprocessing step helps with uneven illumination?
 2. What is a seed in the watershed, and why do seeds come from the distance transform rather than from intensity?

@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from bioimage_engine.cellcycle import model_curves, normalise_per_image, stage, usable_mask
+from karyo_engine.cellcycle import model_curves, normalise_per_image, stage, usable_mask
 
 ASSUMPTION = (
     "Phases are inferred from DNA content only: integrated intensity of a DNA stain minus "

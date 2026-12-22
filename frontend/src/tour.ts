@@ -1,5 +1,5 @@
 // Remembers in this browser whether the first-use tutorial has been finished or skipped.
-export const TOUR_DONE_KEY = 'bioimage.tour.v1.done'
+export const TOUR_DONE_KEY = 'karyo.tour.v1.done'
 
 export function tourWasDone(): boolean {
   try {

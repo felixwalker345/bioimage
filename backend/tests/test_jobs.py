@@ -8,8 +8,8 @@ import pytest
 import tifffile
 from fastapi.testclient import TestClient
 
-from bioimage_backend.app import create_app
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_backend.app import create_app
+from karyo_engine.synthetic import make_nuclei_image
 
 
 @pytest.fixture
@@ -151,7 +151,7 @@ def test_cancel_stops_batch_after_current_image_and_keeps_results(client, monkey
 
     ids = [upload_synthetic(client, s, f"k{s}.tif") for s in (1, 2, 3)]
     gate = threading.Event()
-    from bioimage_backend import jobs as jobs_mod
+    from karyo_backend import jobs as jobs_mod
 
     real = jobs_mod.AnalysisStore.run_segmentation
 

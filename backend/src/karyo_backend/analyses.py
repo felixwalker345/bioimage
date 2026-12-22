@@ -22,8 +22,8 @@ import pandas as pd
 import tifffile
 from pydantic import BaseModel, Field
 
-from bioimage_engine.detection import DetectionParams, detect_nuclei
-from bioimage_engine.measure import (
+from karyo_engine.detection import DetectionParams, detect_nuclei
+from karyo_engine.measure import (
     FEATURES,
     UNEVEN_BACKGROUND_WARN,
     background_level,
@@ -31,17 +31,17 @@ from bioimage_engine.measure import (
     measure_nuclei,
     summarise,
 )
-from bioimage_engine.methods import get_method
-from bioimage_engine.overlay import annotated_rgb
-from bioimage_engine.preprocess import PreprocessParams, preprocess
-from bioimage_engine.provenance import build_manifest
-from bioimage_engine.segmentation import border_labels
+from karyo_engine.methods import get_method
+from karyo_engine.overlay import annotated_rgb
+from karyo_engine.preprocess import PreprocessParams, preprocess
+from karyo_engine.provenance import build_manifest
+from karyo_engine.segmentation import border_labels
 
 from .storage import ImageStore
 
 _ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
-EXPORT_README = """BioImage analysis export
+EXPORT_README = """Karyo analysis export
 
 *_measurements.csv  One row per segmented nucleus. Units are in the column headers.
                     Intensities are raw values from the original image plane.

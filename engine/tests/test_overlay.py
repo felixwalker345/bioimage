@@ -1,6 +1,6 @@
 import numpy as np
 
-from bioimage_engine.overlay import label_colors, labels_overlay_rgba, mask_overlay_rgba
+from karyo_engine.overlay import label_colors, labels_overlay_rgba, mask_overlay_rgba
 
 
 def test_label_overlay_colours_and_edges():
@@ -24,7 +24,7 @@ def test_mask_overlay():
 
 
 def test_annotated_rgb():
-    from bioimage_engine.overlay import annotated_rgb
+    from karyo_engine.overlay import annotated_rgb
 
     plane = np.random.default_rng(0).integers(0, 4000, (30, 30)).astype(np.uint16)
     labels = np.zeros((30, 30), np.int32)
@@ -35,7 +35,7 @@ def test_annotated_rgb():
 
 
 def test_flagged_overlay_shows_only_review_flags():
-    from bioimage_engine.overlay import REVIEW_FLAG_COLORS, flagged_overlay_rgba
+    from karyo_engine.overlay import REVIEW_FLAG_COLORS, flagged_overlay_rgba
 
     lab = np.zeros((20, 30), np.int32)
     lab[2:8, 2:8] = 1

@@ -265,7 +265,7 @@ For the 4,881 matched nuclei, the measurement from the predicted outline was div
 The method under-estimates area by ~4 % on a typical nucleus: the Otsu threshold cuts off the dim rim that annotators include. Intensity is less affected because the rim is dim. This bias is consistent across images, so comparisons *between* conditions analysed with the same settings are safer than absolute areas.
 
 ### Synthetic sanity checks (Phase 2, detection only)
-These use `bioimage_engine.synthetic` images with exact ground truth. They test that the code does what it should; they say nothing about performance on real microscopy.
+These use `karyo_engine.synthetic` images with exact ground truth. They test that the code does what it should; they say nothing about performance on real microscopy.
 
 Detection scoring (`evaluate.score_detection`): a true nucleus is *hit* if it contains exactly one seed, *split* if ≥ 2, *missed* if 0; seeds on background are false positives. Precision = (hit + split) / seeds; recall = (hit + split) / true nuclei.
 

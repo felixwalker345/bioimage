@@ -77,7 +77,7 @@ export default function App() {
     try {
       setImages(await listImages())
     } catch (e) {
-      setError(`Cannot reach the BioImage backend: ${(e as Error).message}`)
+      setError(`Cannot reach the Karyo backend: ${(e as Error).message}`)
     }
   }, [])
 
@@ -306,10 +306,10 @@ export default function App() {
   const [tourOpen, setTourOpen] = useState(() => !tourWasDone())
   const tourSteps: TourStep[] = [
     {
-      title: 'Welcome to BioImage',
+      title: 'Welcome to Karyo',
       body: (
         <>
-          BioImage finds cell nuclei in fluorescence microscope images, outlines each one and measures it. This
+          Karyo finds cell nuclei in fluorescence microscope images, outlines each one and measures it. This
           short tour runs one real analysis with you, from opening an image to exporting the results. It takes
           about three minutes.
           <br />
@@ -653,7 +653,7 @@ export default function App() {
           </ActionIcon>
         </Tooltip>
         <div className="bi-title">
-          <b data-testid="title">{selected ? selected.metadata.filename : 'BioImage'}</b>
+          <b data-testid="title">{selected ? selected.metadata.filename : 'Karyo'}</b>
           <span>{subtitle}</span>
         </div>
         <div className="bi-hide-phone">{viewControl}</div>
@@ -701,7 +701,7 @@ export default function App() {
               Documentation
             </Menu.Item>
             <Menu.Divider />
-            <Menu.Label>BioImage {APP_VERSION}. For research and learning, not for diagnosis.</Menu.Label>
+            <Menu.Label>Karyo {APP_VERSION}. For research and learning, not for diagnosis.</Menu.Label>
           </Menu.Dropdown>
         </Menu>
       </header>

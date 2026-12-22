@@ -12,7 +12,7 @@ mkdirSync(shots, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' })
 const page = await browser.newPage({ viewport: { width: 1440, height: 860 } })
 // The first-use tutorial has its own test (e2e/tour.mjs); mark it done so it stays closed here.
-await page.addInitScript(() => localStorage.setItem('bioimage.tour.v1.done', '1'))
+await page.addInitScript(() => localStorage.setItem('karyo.tour.v1.done', '1'))
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const check = (cond, msg) => {

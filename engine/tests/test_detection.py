@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 from skimage.draw import disk
 
-from bioimage_engine.detection import DetectionParams, detect_nuclei
-from bioimage_engine.evaluate import score_detection
-from bioimage_engine.preprocess import PreprocessParams, preprocess
-from bioimage_engine.synthetic import make_nuclei_image
+from karyo_engine.detection import DetectionParams, detect_nuclei
+from karyo_engine.evaluate import score_detection
+from karyo_engine.preprocess import PreprocessParams, preprocess
+from karyo_engine.synthetic import make_nuclei_image
 
 
 def two_touching_discs():
